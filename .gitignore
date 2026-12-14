@@ -1,0 +1,15 @@
+.gradle/
+.kotlin/
+**/build/
+.idea/
+*.iml
+local.properties
+signing.properties
+*.jks
+*.keystore
+*.apk
+*.aab
+
+# Local editor and OS files
+.DS_Store
+.vscode/

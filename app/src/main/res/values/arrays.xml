@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="xposed_scope">
+        <item>system</item>
+        <item>com.android.systemui</item>
+        <item>com.android.settings</item>
+        <item>com.coloros.calculator</item>
+        <item>com.oneplus.calculator</item>
+        <item>com.oplus.calculator</item>
+        <item>com.coloros.gallery3d</item>
+        <item>com.oneplus.gallery</item>
+        <item>com.oplus.gallery</item>
+        <item>com.coloros.note</item>
+        <item>com.oneplus.note</item>
+        <item>com.oplus.note</item>
+        <item>com.heytap.market</item>
+        <item>com.oplus.market</item>
+        <item>com.nearme.gamecenter</item>
+        <item>com.oplus.games</item>
+        <item>com.coloros.gamespace</item>
+        <item>com.coloros.weather.service</item>
+        <item>com.coloros.weather2</item>
+        <item>net.oneplus.weather</item>
+        <item>com.coloros.translate</item>
+        <item>com.oplus.translate</item>
+    </string-array>
+</resources>

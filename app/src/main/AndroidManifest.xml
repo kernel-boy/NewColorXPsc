@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <package android:name="org.lsposed.manager" />
+        <package android:name="io.github.libxposed.manager" />
+        <package android:name="com.android.settings" />
+        <package android:name="com.android.systemui" />
+        <package android:name="com.coloros.calculator" />
+        <package android:name="com.oneplus.calculator" />
+        <package android:name="com.oplus.calculator" />
+        <package android:name="com.coloros.gallery3d" />
+        <package android:name="com.oneplus.gallery" />
+        <package android:name="com.oplus.gallery" />
+        <package android:name="com.coloros.note" />
+        <package android:name="com.oneplus.note" />
+        <package android:name="com.oplus.note" />
+        <package android:name="com.heytap.market" />
+        <package android:name="com.oplus.market" />
+        <package android:name="com.nearme.gamecenter" />
+        <package android:name="com.oplus.games" />
+        <package android:name="com.coloros.gamespace" />
+        <package android:name="com.coloros.weather.service" />
+        <package android:name="com.coloros.weather2" />
+        <package android:name="net.oneplus.weather" />
+        <package android:name="com.coloros.translate" />
+        <package android:name="com.oplus.translate" />
+        <package android:name="com.coloros.soundrecorder" />
+        <package android:name="com.oplus.eyeprotect" />
+        <package android:name="com.oplus.audio.effectcenter" />
+        <package android:name="com.coloros.smartsidebar" />
+        <package android:name="com.coloros.floatassistant" />
+        <package android:name="com.oplus.aod" />
+        <package android:name="com.heytap.speechassist" />
+        <package android:name="com.oplus.ovoicemanager" />
+        <package android:name="com.oplus.aiwidgets" />
+        <package android:name="com.oplus.aiunit" />
+    </queries>
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="NewColorXPsc"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.NewColorXPsc">
+
+        <meta-data
+            android:name="xposedmodule"
+            android:value="true" />
+        <meta-data
+            android:name="xposeddescription"
+            android:value="ColorOS 17 root &amp; LSPosed toolbox for OnePlus" />
+        <meta-data
+            android:name="xposedminversion"
+            android:value="93" />
+        <meta-data
+            android:name="xposedscope"
+            android:resource="@array/xposed_scope" />
+
+        <activity
+            android:name=".SoftwareUpdateActivity"
+            android:exported="false"
+            android:theme="@style/Theme.NewColorXPsc.SoftwareUpdate" />
+
+        <provider
+            android:name=".system.AodMediaProvider"
+            android:authorities="com.oneplus.newcolorxpsc.aodmedia"
+            android:exported="true" />
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="de.robv.android.xposed.category.MODULE_SETTINGS" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>

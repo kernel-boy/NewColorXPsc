@@ -1,0 +1,5 @@
+# Copy to signing.properties and fill in real values. Never commit signing.properties.
+RELEASE_STORE_FILE=/absolute/path/to/release.jks
+RELEASE_STORE_PASSWORD=change-me
+RELEASE_KEY_ALIAS=newcolorxpsc
+RELEASE_KEY_PASSWORD=change-me

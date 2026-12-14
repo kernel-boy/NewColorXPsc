@@ -1,0 +1,49 @@
+name: Android CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Verify, lint, and build
+        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :coloros17-ui:lintDebug :app:assembleDebug :app:assembleRelease --no-daemon
+
+      - name: Write release checksum
+        run: sha256sum app/build/outputs/apk/release/*.apk > app/build/outputs/apk/release/SHA256SUMS.txt
+
+      - name: Upload build reports and APKs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: newcolorxpsc-build
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/release/*
+            app/build/reports/lint-results-*.html
+            coloros17-ui/build/reports/lint-results-*.html
