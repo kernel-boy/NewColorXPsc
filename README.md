@@ -75,3 +75,8 @@ An older run finishing after a newer push skips publishing.
 
 A release signed with a different certificate cannot replace a debug installation.
 Back up settings before switching signing identities.
+
+
+### Иконки приложения
+
+Основная иконка входит в APK. Ещё три варианта загружаются из вложений GitHub релиза по нажатию. Приложение сверяет SHA-256 перед использованием. Android добавляет выбранную картинку как отдельный ярлык на главный экран и показывает системное подтверждение. Это позволяет хранить в APK только стандартную иконку и скачивать остальные варианты по необходимости.

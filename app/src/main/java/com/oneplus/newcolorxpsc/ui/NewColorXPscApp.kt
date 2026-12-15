@@ -1419,6 +1419,8 @@ private fun SettingsTab(
             }
         }
 
+        item { ProjectIconPicker() }
+
         // Core Settings Group
         item {
             SettingsGroup(cornerRadius = cardCorner) {

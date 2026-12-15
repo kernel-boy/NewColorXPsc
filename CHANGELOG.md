@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.6
+
+- Replace the default launcher icon with the new ColorOS gradient cube mark.
+- Add an optional icon shortcut picker that downloads three extra icons on demand.
+- Keep optional icon artwork out of the APK.
+
 ## 1.1.5
 
 - Keep the update window opaque during exit and render a static home wallpaper or a palette-based background.
