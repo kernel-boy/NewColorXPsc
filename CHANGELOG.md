@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.11
+
+- Refresh every launcher icon density from the supplied gradient cube artwork.
+
 ## 1.1.10
 
 - Remove the optional launcher icon picker and its remote APK variants.
