@@ -44,29 +44,8 @@ android {
         applicationId = "com.oneplus.newcolorxpsc"
         minSdk = 33
         targetSdk = 36
-        versionCode = providers.gradleProperty("buildNumber").orNull?.toInt() ?: 11
-        versionName = "1.1.9"
-        buildConfigField("String", "LAUNCHER_ICON", "\"base\"")
-    }
-
-    flavorDimensions += "launcherIcon"
-    productFlavors {
-        create("base") {
-            dimension = "launcherIcon"
-            buildConfigField("String", "LAUNCHER_ICON", "\"base\"")
-        }
-        create("space") {
-            dimension = "launcherIcon"
-            buildConfigField("String", "LAUNCHER_ICON", "\"space\"")
-        }
-        create("insight") {
-            dimension = "launcherIcon"
-            buildConfigField("String", "LAUNCHER_ICON", "\"insight\"")
-        }
-        create("green") {
-            dimension = "launcherIcon"
-            buildConfigField("String", "LAUNCHER_ICON", "\"green\"")
-        }
+        versionCode = providers.gradleProperty("buildNumber").orNull?.toInt() ?: 12
+        versionName = "1.1.10"
     }
 
     buildTypes {

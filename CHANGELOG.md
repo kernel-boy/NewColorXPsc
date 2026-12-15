@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.10
+
+- Remove the optional launcher icon picker and its remote APK variants.
+- Use the supplied gradient cube as the app's only launcher icon.
+
 ## 1.1.9
 
 - Load the base icon preview remotely so it stays correct after switching app icon variants.
