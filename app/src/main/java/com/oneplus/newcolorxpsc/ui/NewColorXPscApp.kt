@@ -161,9 +161,6 @@ fun NewColorXPscApp() {
         val compat = withContext(Dispatchers.Default) { DeviceCompatibility.detect(context) }
         backgroundBlur = !compat.isLegacyOrLowEnd
         glassOutline = !compat.isLegacyOrLowEnd
-        if (!compat.isLegacyOrLowEnd) {
-            RootAndLspHelper.loadSystemWallpaper()
-        }
     }
     var smootherCorners by remember { mutableStateOf(true) }
     var hideBottomLabels by remember { mutableStateOf(false) }
@@ -1407,6 +1404,7 @@ private fun SettingsTab(
                 SettingsDivider()
                 SettingsCardRow(
                     title = "GitHub",
+                    leadingContent = { ProjectIcon(R.drawable.ic_github, tokens.textPrimary) },
                     summary = PROJECT_REPO,
                     showArrow = true,
                     onClick = { context.openProjectLink("https://github.com/$PROJECT_REPO") },
@@ -1414,6 +1412,7 @@ private fun SettingsTab(
                 SettingsDivider()
                 SettingsCardRow(
                     title = "Telegram",
+                    leadingContent = { ProjectIcon(R.drawable.ic_telegram, Color(0xFF229ED9)) },
                     summary = "@NewColorXPsc",
                     showArrow = true,
                     onClick = { context.openProjectLink("https://t.me/NewColorXPsc") },
@@ -1563,5 +1562,17 @@ private fun SettingsLeadingIcon(
             tint = background,
             modifier = Modifier.size(19.dp),
         )
+    }
+}
+
+@Composable
+private fun ProjectIcon(@androidx.annotation.DrawableRes drawable: Int, tint: Color) {
+    ColorOsLiquidIconBadge(
+        tintColor = tint,
+        cornerRadius = 10.dp,
+        softTinted = true,
+        modifier = Modifier.size(34.dp),
+    ) {
+        Icon(painterResource(drawable), contentDescription = null, tint = tint, modifier = Modifier.size(21.dp))
     }
 }

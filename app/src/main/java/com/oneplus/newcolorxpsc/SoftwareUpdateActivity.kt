@@ -7,17 +7,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.oneplus.coloros17.ui.theme.ColorOS17Theme
 import com.oneplus.newcolorxpsc.system.DeviceCompatibility
-import com.oneplus.newcolorxpsc.system.RootAndLspHelper
 import com.oneplus.newcolorxpsc.ui.AppLanguage
 import com.oneplus.newcolorxpsc.ui.LocalAppLang
 import com.oneplus.newcolorxpsc.ui.SoftwareUpdateContent
@@ -34,16 +29,9 @@ class SoftwareUpdateActivity : ComponentActivity() {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
 
-        val isLegacyOrLowEnd = DeviceCompatibility.detect(this).isLegacyOrLowEnd
-        window.setBackgroundDrawable(
-            android.graphics.drawable.ColorDrawable(
-                if (isLegacyOrLowEnd) android.graphics.Color.WHITE else android.graphics.Color.BLACK,
-            ),
-        )
-
         WindowInsetsControllerCompat(window, window.decorView).apply {
-            isAppearanceLightStatusBars = isLegacyOrLowEnd
-            isAppearanceLightNavigationBars = isLegacyOrLowEnd
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             hide(WindowInsetsCompat.Type.statusBars())
         }
@@ -56,23 +44,10 @@ class SoftwareUpdateActivity : ComponentActivity() {
             val resolvedLang = remember(lang) { resolveLanguage(lang) }
             val strings = remember(lang) { stringsFor(lang) }
 
-            var wallpaperBitmap by remember(isLegacyOrLowEnd) {
-                mutableStateOf(
-                    if (isLegacyOrLowEnd) null else RootAndLspHelper.getCachedWallpaper(),
-                )
-            }
-            LaunchedEffect(isLegacyOrLowEnd) {
-                if (!isLegacyOrLowEnd && wallpaperBitmap == null) {
-                    wallpaperBitmap = RootAndLspHelper.loadSystemWallpaper()
-                }
-            }
-
-            ColorOS17Theme(darkTheme = !isLegacyOrLowEnd) {
+            ColorOS17Theme(darkTheme = true) {
                 CompositionLocalProvider(LocalAppLang provides resolvedLang) {
                     SoftwareUpdateContent(
                         strings = strings,
-                        wallpaperBitmap = wallpaperBitmap,
-                        useWhiteFallbackBg = isLegacyOrLowEnd,
                         onBack = { finish() },
                     )
                 }

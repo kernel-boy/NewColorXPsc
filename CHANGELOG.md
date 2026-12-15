@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.3
+
+- Show the current Android wallpaper behind Software update without root reads or bitmap caching.
+- Add GitHub and Telegram icons in Settings.
+- Match the update controls to the ColorOS theme and remove the extra GitHub Releases link.
+
 ## 1.1.2
 
 - Show the available version and APK download size before opening the browser.

@@ -4,8 +4,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import com.oneplus.newcolorxpsc.BuildConfig
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.os.Build
 import com.oneplus.newcolorxpsc.lsp.LspPrefs
 import com.oneplus.newcolorxpsc.lsp.LspServiceBridge
@@ -13,11 +11,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.BufferedReader
 import java.io.BufferedWriter
-import java.io.InputStream
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 import java.util.UUID
-import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.TimeUnit
 
 data class DeviceDiagnostics(
@@ -35,7 +31,6 @@ data class DeviceDiagnostics(
 
 object RootAndLspHelper {
     private const val SU_COMMAND_TIMEOUT_MS = 6_000L
-    private const val SU_STREAM_TIMEOUT_MS = 6_000L
     private const val MAX_COMMAND_OUTPUT_CHARS = 64 * 1024
 
     /**
@@ -103,9 +98,6 @@ object RootAndLspHelper {
         runSuCommand("am force-stop com.android.settings")
     }
 
-    @Volatile
-    private var cachedWallpaperBitmap: Bitmap? = null
-
     val appVersionLabel = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
 
     /**
@@ -134,79 +126,6 @@ object RootAndLspHelper {
         }.getOrDefault(false)
         return rootLaunched
     }
-
-    fun getCachedWallpaper(): Bitmap? = cachedWallpaperBitmap?.takeUnless { it.isRecycled }
-
-    suspend fun loadSystemWallpaper(maxSidePx: Int = 1920): Bitmap? = withContext(Dispatchers.IO) {
-        cachedWallpaperBitmap?.takeUnless { it.isRecycled }?.let { return@withContext it }
-
-        // Read the wallpaper through the existing root bridge. This avoids privileged
-        // WallpaperManager calls and keeps the update screen deterministic on OEM builds.
-        val paths = listOf(
-            "/data/system/users/0/wallpaper_orig",
-            "/data/system/users/0/wallpaper",
-            "/data/system/users/0/wallpaper_lock_orig",
-            "/data/system/users/0/wallpaper_lock",
-        )
-        for (path in paths) {
-            val bmp = runCatching {
-                val bounds = readSuStream(path) { input ->
-                    BitmapFactory.Options().apply {
-                        inJustDecodeBounds = true
-                        BitmapFactory.decodeStream(input, null, this)
-                    }
-                } ?: return@runCatching null
-                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
-                var sample = 1
-                while (bounds.outWidth / sample > maxSidePx.coerceAtLeast(1) ||
-                    bounds.outHeight / sample > maxSidePx.coerceAtLeast(1)
-                ) {
-                    sample *= 2
-                }
-                readSuStream(path) { input ->
-                    val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-                    BitmapFactory.decodeStream(input, null, opts)
-                }
-            }.getOrNull()
-            if (bmp != null) {
-                cachedWallpaperBitmap = bmp
-                return@withContext bmp
-            }
-        }
-        null
-    }
-
-    /** Reads a root-owned file with a bounded reader, so a broken su/cat cannot block the UI. */
-    private fun <T> readSuStream(path: String, block: (InputStream) -> T): T? {
-        val process = runCatching {
-            ProcessBuilder("su", "-c", "cat ${shellQuote(path)}")
-                .redirectErrorStream(true)
-                .start()
-        }.getOrNull() ?: return null
-        val result = AtomicReference<T?>()
-        val reader = Thread({
-            runCatching {
-                process.inputStream.use { result.set(block(it)) }
-            }
-        }, "nc-su-stream").apply { isDaemon = true }
-        reader.start()
-        reader.join(SU_STREAM_TIMEOUT_MS)
-        if (reader.isAlive) {
-            process.destroyForcibly()
-            runCatching { process.inputStream.close() }
-            reader.interrupt()
-            reader.join(250L)
-            return null
-        }
-        if (!process.waitFor(250L, TimeUnit.MILLISECONDS)) {
-            process.destroyForcibly()
-            return null
-        }
-        return result.get().takeIf { process.exitValue() == 0 }
-    }
-
-    private fun shellQuote(value: String): String =
-        "'${value.replace("'", "'\\''")}'"
 
     private fun appendOutput(output: StringBuilder, line: String) {
         if (output.length >= MAX_COMMAND_OUTPUT_CHARS) return

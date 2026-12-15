@@ -2,10 +2,8 @@ package com.oneplus.newcolorxpsc.ui
 
 import android.app.WallpaperColors
 import android.app.WallpaperManager
-import android.graphics.Bitmap
 import android.os.Build
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -50,11 +48,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -68,21 +63,15 @@ import com.oneplus.newcolorxpsc.system.RootAndLspHelper
 import io.github.suqi8.coui.kmp.basic.DropdownEntry
 import io.github.suqi8.coui.kmp.basic.DropdownItem
 
-private data class WallpaperGlassStyle(
+internal data class WallpaperGlassStyle(
     val fillBrush: Brush,
     val borderBrush: Brush,
 )
 
 @Composable
-private fun rememberWallpaperGlassStyle(useWhiteFallbackBg: Boolean): WallpaperGlassStyle {
+private fun rememberWallpaperGlassStyle(): WallpaperGlassStyle {
     val context = LocalContext.current
-    return remember(context, useWhiteFallbackBg) {
-        if (useWhiteFallbackBg) {
-            return@remember WallpaperGlassStyle(
-                fillBrush = Brush.verticalGradient(listOf(Color(0xFFF2F3F5), Color(0xFFE7E9EE))),
-                borderBrush = Brush.linearGradient(listOf(Color(0x18000000), Color(0x10000000))),
-            )
-        }
+    return remember(context) {
         val colors = runCatching {
             val wm = WallpaperManager.getInstance(context)
             wm.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
@@ -113,30 +102,19 @@ private fun rememberWallpaperGlassStyle(useWhiteFallbackBg: Boolean): WallpaperG
     }
 }
 
-/**
- * ColorOS 17 Software Update screen.
- * Uses an opaque wallpaper image layer (or clean white background on legacy/low-end devices)
- * so exiting the activity never exposes the launcher desktop behind a translucent window.
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SoftwareUpdateContent(
     strings: AppStrings,
-    wallpaperBitmap: Bitmap? = null,
-    useWhiteFallbackBg: Boolean = false,
     onBack: () -> Unit,
 ) {
     val marketName = remember { RootAndLspHelper.readMarketName() }
     val hapticClick = rememberHapticClick()
-    val glassStyle = rememberWallpaperGlassStyle(useWhiteFallbackBg)
+    val glassStyle = rememberWallpaperGlassStyle()
     var showMenuPopup by remember { mutableStateOf(false) }
 
     val isTablet = LocalConfiguration.current.smallestScreenWidthDp >= 600
     val versionLabel = RootAndLspHelper.appVersionLabel
-    val wallpaperImage: ImageBitmap? = remember(wallpaperBitmap) {
-        wallpaperBitmap?.asImageBitmap()
-    }
-
     BackHandler {
         onBack()
     }
@@ -154,65 +132,20 @@ fun SoftwareUpdateContent(
         )
     }
 
-    val primaryTextColor = if (useWhiteFallbackBg) Color(0xFF1A1C1E) else Color.White
-    val secondaryTextColor = if (useWhiteFallbackBg) Color(0xFF5F6368) else Color.White.copy(alpha = 0.84f)
-    val textShadow = remember(useWhiteFallbackBg) {
-        if (useWhiteFallbackBg) {
-            Shadow.None
-        } else {
-            Shadow(
-                color = Color.Black.copy(alpha = 0.28f),
-                offset = Offset(0f, 2f),
-                blurRadius = 10f,
-            )
-        }
+    val primaryTextColor = Color.White
+    val secondaryTextColor = Color.White.copy(alpha = 0.88f)
+    val textShadow = remember {
+        Shadow(color = Color.Black.copy(alpha = 0.4f), offset = Offset(0f, 2f), blurRadius = 10f)
     }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                if (useWhiteFallbackBg) {
-                    Color.White
-                } else {
-                    Color(0xFF0E1320)
-                },
-            ),
-    ) {
-        if (!useWhiteFallbackBg) {
-            if (wallpaperImage != null) {
-                Image(
-                    bitmap = wallpaperImage,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                0f to Color(0xFF162447),
-                                0.5f to Color(0xFF1F4068),
-                                1f to Color(0xFF0E1320),
-                            ),
-                        ),
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0f to Color.Black.copy(alpha = 0.14f),
-                            0.55f to Color.Transparent,
-                            1f to Color.Black.copy(alpha = 0.46f),
-                        ),
-                    ),
-            )
-        }
-
+    // Android draws the current wallpaper behind this window, including live wallpapers.
+    val scrim = remember {
+        Brush.verticalGradient(
+            0f to Color.Black.copy(alpha = 0.32f),
+            0.5f to Color.Black.copy(alpha = 0.20f),
+            1f to Color.Black.copy(alpha = 0.62f),
+        )
+    }
+    Box(modifier = Modifier.fillMaxSize().background(scrim)) {
         CompositionLocalProvider(
             LocalTextStyle provides LocalTextStyle.current.copy(shadow = textShadow),
         ) {
@@ -372,7 +305,7 @@ fun SoftwareUpdateContent(
                                 ),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            UpdatePanel(strings, primaryTextColor, secondaryTextColor)
+                            UpdatePanel(strings, primaryTextColor, secondaryTextColor, glassStyle)
                         }
                     }
                 }
