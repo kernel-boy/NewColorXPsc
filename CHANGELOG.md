@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.14
+
+- Crop the black padding from launcher and in-app icon artwork.
+- Match the adaptive icon background to the icon gradient.
+
 ## 1.1.13
 
 - Replace the separate home-screen and Settings profile artwork with the supplied app icon.
