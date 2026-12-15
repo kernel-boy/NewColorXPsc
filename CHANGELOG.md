@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.13
+
+- Replace the separate home-screen and Settings profile artwork with the supplied app icon.
+
 ## 1.1.12
 
 - Use the exact supplied icon artwork in adaptive launcher resources and every density.
