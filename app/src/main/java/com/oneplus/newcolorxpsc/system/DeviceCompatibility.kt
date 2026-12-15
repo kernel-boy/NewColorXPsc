@@ -253,8 +253,7 @@ object DeviceCompatibility {
         val lowTotalRam = totalMemBytes in 1L..4_500_000_000L
         val fewCores = Runtime.getRuntime().availableProcessors() <= 4
         val oldColorOs = colorOsMajor in 1..12
-        val oldAndroid = Build.VERSION.SDK_INT < Build.VERSION_CODES.S
-        return isLowRam || lowTotalRam || fewCores || oldColorOs || oldAndroid
+        return isLowRam || lowTotalRam || fewCores || oldColorOs
     }
 
     private data class ScopeSpec(

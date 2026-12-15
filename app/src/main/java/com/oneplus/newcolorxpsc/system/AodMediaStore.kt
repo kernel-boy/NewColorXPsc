@@ -8,6 +8,10 @@ import com.oneplus.newcolorxpsc.lsp.LspServiceBridge
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 
 data class AodMediaImportResult(
     val ok: Boolean,
@@ -60,52 +64,62 @@ object AodMediaStore {
         uri: Uri,
         dirName: String,
         filePrefix: String,
+        allowVideo: Boolean = true,
     ): AodMediaImportResult = withContext(Dispatchers.IO) {
         val appCtx = context.applicationContext
         val cr = appCtx.contentResolver
-        val rawMime = cr.getType(uri)?.lowercase().orEmpty()
+        val rawMime = runCatching { cr.getType(uri) }.getOrNull()?.lowercase().orEmpty()
         val displayName = runCatching {
             cr.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
                 if (c.moveToFirst()) c.getString(0) else null
             }
         }.getOrNull().orEmpty().lowercase()
 
-        val dir = File(appCtx.filesDir, dirName).apply { mkdirs() }
-        val tempFile = File(dir, "import_tmp_${System.currentTimeMillis()}")
-        runCatching {
-            cr.openInputStream(uri)?.use { input ->
-                tempFile.outputStream().use { output ->
-                    input.copyTo(output, bufferSize = 64 * 1024)
+        importStream(File(appCtx.filesDir, dirName), filePrefix, rawMime, displayName, allowVideo) {
+            cr.openInputStream(uri)
+        }
+    }
+
+    internal fun importStream(
+        dir: File,
+        filePrefix: String,
+        rawMime: String,
+        displayName: String,
+        allowVideo: Boolean,
+        open: () -> InputStream?,
+    ): AodMediaImportResult {
+        return try {
+            dir.mkdirs()
+            val temp = File.createTempFile("import_tmp_", ".tmp", dir)
+            try {
+                val input = open() ?: throw IOException("Unable to open selected file")
+                input.use { source ->
+                    temp.outputStream().use { source.copyTo(it, bufferSize = 64 * 1024) }
                 }
-            } ?: return@withContext AodMediaImportResult(ok = false, error = "Unable to open selected file")
-        }.onFailure { err ->
-            tempFile.delete()
-            return@withContext AodMediaImportResult(ok = false, error = err.message ?: "Read error")
-        }
+                if (temp.length() == 0L) throw IOException("Selected file is empty")
+                val (type, mime, ext) = classifyMedia(temp, rawMime, displayName)
+                if (!allowVideo && type == TYPE_VIDEO) {
+                    return AodMediaImportResult(false, error = "Storage bar tip supports photos and GIFs only")
+                }
 
-        if (!tempFile.exists() || tempFile.length() == 0L) {
-            tempFile.delete()
-            return@withContext AodMediaImportResult(ok = false, error = "Selected file is empty")
-        }
-
-        val (resolvedType, resolvedMime, ext) = classifyMedia(tempFile, rawMime, displayName)
-        dir.listFiles()?.forEach { existing ->
-            if (existing.name.startsWith(filePrefix)) {
-                existing.delete()
+                // Publish only a complete file. Keep the old format until the move succeeds.
+                val dest = File(dir, "$filePrefix.$ext")
+                synchronized(this) {
+                    Files.move(temp.toPath(), dest.toPath(), ATOMIC_MOVE)
+                    dir.listFiles()?.forEach { old ->
+                        if (old != dest && old.name.startsWith("$filePrefix.")) old.delete()
+                    }
+                }
+                AodMediaImportResult(true, type, mime, dest)
+            } finally {
+                temp.delete()
             }
+        } catch (e: IOException) {
+            AodMediaImportResult(false, error = e.message ?: "Read error")
+        } catch (e: RuntimeException) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            AodMediaImportResult(false, error = e.message ?: "Media import failed")
         }
-        val destFile = File(dir, "$filePrefix.$ext")
-        if (!tempFile.renameTo(destFile)) {
-            tempFile.copyTo(destFile, overwrite = true)
-            tempFile.delete()
-        }
-
-        AodMediaImportResult(
-            ok = true,
-            mediaType = resolvedType,
-            mimeType = resolvedMime,
-            file = destFile,
-        )
     }
 
     suspend fun clearMedia(context: Context) = withContext(Dispatchers.IO) {
@@ -142,10 +156,18 @@ object AodMediaStore {
             }
         }
 
-        val isMp4 = (readCount >= 8 && headAscii.substring(4, 8) == "ftyp")
+        // HEIF and AVIF share the ISO base media container with MP4.
+        val hasFtyp = readCount >= 8 && headAscii.substring(4, 8) == "ftyp"
+        if (hasFtyp && readCount >= 12) {
+            when (headAscii.substring(8, 12)) {
+                "heic", "heix", "hevc", "hevx" -> return Triple(TYPE_IMAGE, "image/heic", "heic")
+                "mif1", "msf1" -> return Triple(TYPE_IMAGE, "image/heif", "heif")
+                "avif", "avis" -> return Triple(TYPE_IMAGE, "image/avif", "avif")
+            }
+        }
         val isEbml = readCount >= 4 && header[0] == 0x1A.toByte() && header[1] == 0x45.toByte() &&
             header[2] == 0xDF.toByte() && header[3] == 0xA3.toByte()
-        if (rawMime.startsWith("video/") || isMp4 || isEbml ||
+        if (rawMime.startsWith("video/") || hasFtyp || isEbml ||
             displayName.endsWith(".mp4") || displayName.endsWith(".mov") ||
             displayName.endsWith(".mkv") || displayName.endsWith(".webm")
         ) {

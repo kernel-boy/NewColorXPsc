@@ -69,18 +69,9 @@ object SettingsMediaStore {
             uri = uri,
             dirName = DIR_NAME,
             filePrefix = prefix,
+            allowVideo = slot != Slot.STORAGE_TIP,
         )
         if (!result.ok) return result
-
-        if (slot == Slot.STORAGE_TIP && result.mediaType == AodMediaStore.TYPE_VIDEO) {
-            withContext(Dispatchers.IO) {
-                result.file?.delete()
-            }
-            return AodMediaImportResult(
-                ok = false,
-                error = "Storage bar tip supports photos and GIFs only",
-            )
-        }
 
         val version = System.currentTimeMillis()
         LspServiceBridge.setString(slot.typeKey, result.mediaType)

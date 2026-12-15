@@ -1,8 +1,6 @@
 package com.oneplus.newcolorxpsc
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -19,7 +17,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.oneplus.coloros17.ui.theme.ColorOS17Theme
 import com.oneplus.newcolorxpsc.system.DeviceCompatibility
-import com.oneplus.newcolorxpsc.system.DeviceDiagnostics
 import com.oneplus.newcolorxpsc.system.RootAndLspHelper
 import com.oneplus.newcolorxpsc.ui.AppLanguage
 import com.oneplus.newcolorxpsc.ui.LocalAppLang
@@ -64,25 +61,7 @@ class SoftwareUpdateActivity : ComponentActivity() {
                     if (isLegacyOrLowEnd) null else RootAndLspHelper.getCachedWallpaper(),
                 )
             }
-            var diagnostics by remember {
-                mutableStateOf(
-                    DeviceDiagnostics(
-                        model = "${Build.MANUFACTURER} ${Build.MODEL}",
-                        marketName = RootAndLspHelper.getSystemProperty("ro.vendor.oplus.market.name", Build.MODEL),
-                        androidVersion = Build.VERSION.RELEASE,
-                        apiLevel = Build.VERSION.SDK_INT,
-                        colorOsVersion = RootAndLspHelper.getSystemProperty("ro.build.version.oplusrom", "V17.0.0"),
-                        buildDisplayId = Build.DISPLAY,
-                        kernelVersion = System.getProperty("os.version") ?: "Unknown",
-                        rootStatus = "...",
-                        isRootAvailable = false,
-                        isLsposedConnected = RootAndLspHelper.isLsposedModuleActive(),
-                    ),
-                )
-            }
-
             LaunchedEffect(isLegacyOrLowEnd) {
-                diagnostics = RootAndLspHelper.collectDiagnostics()
                 if (!isLegacyOrLowEnd && wallpaperBitmap == null) {
                     wallpaperBitmap = RootAndLspHelper.loadSystemWallpaper()
                 }
@@ -92,7 +71,6 @@ class SoftwareUpdateActivity : ComponentActivity() {
                 CompositionLocalProvider(LocalAppLang provides resolvedLang) {
                     SoftwareUpdateContent(
                         strings = strings,
-                        diagnostics = diagnostics,
                         wallpaperBitmap = wallpaperBitmap,
                         useWhiteFallbackBg = isLegacyOrLowEnd,
                         onBack = { finish() },

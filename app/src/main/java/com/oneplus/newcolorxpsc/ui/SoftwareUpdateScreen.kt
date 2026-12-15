@@ -8,7 +8,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -65,8 +64,6 @@ import androidx.compose.ui.unit.sp
 import com.oneplus.coloros17.ui.bottombar.ColorOsDropdownPopup
 import com.oneplus.coloros17.ui.bottombar.ColorOsTopBarButton
 import com.oneplus.coloros17.ui.components.rememberHapticClick
-import com.oneplus.coloros17.ui.theme.ColorOS17Theme
-import com.oneplus.newcolorxpsc.system.DeviceDiagnostics
 import com.oneplus.newcolorxpsc.system.RootAndLspHelper
 import io.github.suqi8.coui.kmp.basic.DropdownEntry
 import io.github.suqi8.coui.kmp.basic.DropdownItem
@@ -87,18 +84,14 @@ private fun rememberWallpaperGlassStyle(useWhiteFallbackBg: Boolean): WallpaperG
             )
         }
         val colors = runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-                val wm = WallpaperManager.getInstance(context)
-                wm.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
-                    ?: wm.getWallpaperColors(WallpaperManager.FLAG_LOCK)
-            } else {
-                null
-            }
+            val wm = WallpaperManager.getInstance(context)
+            wm.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
+                ?: wm.getWallpaperColors(WallpaperManager.FLAG_LOCK)
         }.getOrNull()
 
         val primary = colors?.primaryColor?.toArgb()?.let(::Color) ?: Color(0xFF5C6BC0)
         val secondary = colors?.secondaryColor?.toArgb()?.let(::Color) ?: primary
-        val isLightWallpaper = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1 && colors != null) {
+        val isLightWallpaper = if (colors != null) {
             (colors.colorHints and WallpaperColors.HINT_SUPPORTS_DARK_TEXT) != 0
         } else {
             false
@@ -129,21 +122,17 @@ private fun rememberWallpaperGlassStyle(useWhiteFallbackBg: Boolean): WallpaperG
 @Composable
 fun SoftwareUpdateContent(
     strings: AppStrings,
-    diagnostics: DeviceDiagnostics,
     wallpaperBitmap: Bitmap? = null,
     useWhiteFallbackBg: Boolean = false,
-    hasUpdate: Boolean = false,
-    onDownloadPackage: () -> Unit = {},
     onBack: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val tokens = ColorOS17Theme.tokens
+    val marketName = remember { RootAndLspHelper.readMarketName() }
     val hapticClick = rememberHapticClick()
     val glassStyle = rememberWallpaperGlassStyle(useWhiteFallbackBg)
     var showMenuPopup by remember { mutableStateOf(false) }
 
     val isTablet = LocalConfiguration.current.smallestScreenWidthDp >= 600
-    val versionLabel = remember(context) { RootAndLspHelper.getAppVersionLabel(context) }
+    val versionLabel = RootAndLspHelper.appVersionLabel
     val wallpaperImage: ImageBitmap? = remember(wallpaperBitmap) {
         wallpaperBitmap?.asImageBitmap()
     }
@@ -152,14 +141,14 @@ fun SoftwareUpdateContent(
         onBack()
     }
 
-    val popupEntries = remember(strings, diagnostics, versionLabel) {
+    val popupEntries = remember(strings, marketName, versionLabel) {
         DropdownEntry(
             items = listOf(
                 DropdownItem(text = "NewColorXPsc $versionLabel", enabled = true, selected = false),
-                DropdownItem(text = diagnostics.buildDisplayId, enabled = true, selected = false),
-                DropdownItem(text = "ColorOS ${diagnostics.colorOsVersion}", enabled = true, selected = false),
-                DropdownItem(text = diagnostics.marketName, enabled = true, selected = false),
-                DropdownItem(text = "Android ${diagnostics.androidVersion} (API ${diagnostics.apiLevel})", enabled = true, selected = false),
+                DropdownItem(text = Build.DISPLAY, enabled = true, selected = false),
+                DropdownItem(text = "ColorOS ${RootAndLspHelper.readColorOsLabel()}", enabled = true, selected = false),
+                DropdownItem(text = marketName, enabled = true, selected = false),
+                DropdownItem(text = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})", enabled = true, selected = false),
                 DropdownItem(text = strings.softwareUpdateTitle, enabled = true, selected = false),
             ),
         )
@@ -338,8 +327,8 @@ fun SoftwareUpdateContent(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = maxHeight)
-                            .then(if (isTablet) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+                            .verticalScroll(rememberScrollState())
+                            .heightIn(min = maxHeight),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.SpaceBetween,
                     ) {
@@ -366,7 +355,7 @@ fun SoftwareUpdateContent(
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = diagnostics.marketName,
+                                text = marketName,
                                 color = secondaryTextColor,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Normal,
@@ -383,44 +372,7 @@ fun SoftwareUpdateContent(
                                 ),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Text(
-                                text = strings.softwareUpdateVersionTitle,
-                                color = primaryTextColor,
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                textAlign = TextAlign.Center,
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "${diagnostics.buildDisplayId} · $versionLabel",
-                                color = secondaryTextColor,
-                                fontSize = 13.sp,
-                                textAlign = TextAlign.Center,
-                            )
-
-                            if (hasUpdate) {
-                                Spacer(modifier = Modifier.height(20.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .widthIn(max = 360.dp)
-                                        .height(50.dp)
-                                        .clip(CircleShape)
-                                        .background(tokens.primary, CircleShape)
-                                        .clickable {
-                                            hapticClick()
-                                            onDownloadPackage()
-                                        },
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text = strings.softwareUpdateDownloadPackage,
-                                        color = Color.White,
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.Medium,
-                                    )
-                                }
-                            }
+                            UpdatePanel(strings, primaryTextColor, secondaryTextColor)
                         }
                     }
                 }

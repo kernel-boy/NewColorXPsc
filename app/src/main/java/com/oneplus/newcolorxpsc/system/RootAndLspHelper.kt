@@ -3,7 +3,7 @@ package com.oneplus.newcolorxpsc.system
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
+import com.oneplus.newcolorxpsc.BuildConfig
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Build
@@ -106,28 +106,7 @@ object RootAndLspHelper {
     @Volatile
     private var cachedWallpaperBitmap: Bitmap? = null
 
-    fun getAppVersionName(context: Context): String = runCatching {
-        val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            context.packageManager.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
-        } else {
-            @Suppress("DEPRECATION")
-            context.packageManager.getPackageInfo(context.packageName, 0)
-        }
-        info.versionName.orEmpty().ifBlank { "1.1.0" }
-    }.getOrDefault("1.1.0")
-
-    fun getAppVersionCode(context: Context): Long = runCatching {
-        val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            context.packageManager.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
-        } else {
-            @Suppress("DEPRECATION")
-            context.packageManager.getPackageInfo(context.packageName, 0)
-        }
-        info.longVersionCode
-    }.getOrDefault(2L)
-
-    fun getAppVersionLabel(context: Context): String =
-        "${getAppVersionName(context)} (${getAppVersionCode(context)})"
+    val appVersionLabel = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
 
     /**
      * Launches LSPosed Manager directly via package launcher, shortcut intent, or root shell.

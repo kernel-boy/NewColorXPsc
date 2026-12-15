@@ -74,7 +74,6 @@ object DisplayCapabilitiesDetector {
             hasSettingOrProp(context, "secure", "customize_multimedia_osie") ||
                 pm.hasSystemFeature("oplus.software.video.osie_support")
             )
-        val hasExtraDim = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
         val hasTouchBoost = isOplus && (
             hasSettingOrProp(context, "system", "touch_rate_override") ||
                 hasSettingOrProp(context, "secure", "game_touch_boost")
@@ -94,7 +93,7 @@ object DisplayCapabilitiesDetector {
             supportsHbm = hasHbm,
             supportsDcDimming = hasDcDimming,
             supportsOsieHdr = hasOsie,
-            supportsExtraDim = hasExtraDim,
+            supportsExtraDim = true,
             supportsTouchBoost = hasTouchBoost,
         ).also { cachedCaps = it }
     }

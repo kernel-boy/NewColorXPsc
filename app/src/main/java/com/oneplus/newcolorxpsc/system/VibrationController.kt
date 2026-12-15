@@ -1,7 +1,6 @@
 package com.oneplus.newcolorxpsc.system
 
 import android.content.Context
-import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -31,26 +30,15 @@ object VibrationCapabilitiesDetector {
         ).also { cachedCaps = it }
     }
 
-    fun getVibrator(context: Context): Vibrator? {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
-        } else {
-            @Suppress("DEPRECATION")
-            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-        }
-    }
+    fun getVibrator(context: Context): Vibrator? =
+        context.getSystemService(VibratorManager::class.java)?.defaultVibrator
 }
 
 object VibrationController {
     fun playPredefined(context: Context, effectId: Int) {
         val vibrator = VibrationCapabilitiesDetector.getVibrator(context) ?: return
         runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                vibrator.vibrate(VibrationEffect.createPredefined(effectId))
-            } else {
-                @Suppress("DEPRECATION")
-                vibrator.vibrate(18)
-            }
+            vibrator.vibrate(VibrationEffect.createPredefined(effectId))
         }
     }
 

@@ -132,7 +132,7 @@ import kotlin.math.roundToInt
 // Root navigation spring parameters for ColorOS 17 smooth transitions
 private val RootPageSpring = spring<Float>(
     dampingRatio = 0.95f,
-    stiffness = 300f,
+    stiffness = 375f,
     visibilityThreshold = 0.001f,
 )
 private val FastOutSlowInEase = CubicBezierEasing(0.4f, 0.0f, 0.2f, 1.0f)
@@ -821,7 +821,7 @@ private fun HomeTab(
     val isTablet = LocalConfiguration.current.smallestScreenWidthDp >= 600
     val lang = LocalAppLang.current
     val isNarrowScreen = LocalConfiguration.current.screenWidthDp < 340
-    val appVersionName = remember(context) { RootAndLspHelper.getAppVersionName(context) }
+    val appVersionName = com.oneplus.newcolorxpsc.BuildConfig.VERSION_NAME
     val heroAvatarShape = remember { ColorOs17CardShape(20.dp, 20.dp, preferenceGroup = false) }
     var recommendedApps by remember { mutableStateOf<List<com.oneplus.newcolorxpsc.system.RecommendedScopeApp>>(emptyList()) }
     LaunchedEffect(context) {
@@ -1299,7 +1299,7 @@ private fun SettingsTab(
     var showVersionDetails by remember { mutableStateOf(false) }
     val isTablet = LocalConfiguration.current.smallestScreenWidthDp >= 600
     val lang = LocalAppLang.current
-    val versionLabel = remember(context) { RootAndLspHelper.getAppVersionLabel(context) }
+    val versionLabel = RootAndLspHelper.appVersionLabel
 
     val cardCorner = if (smootherCorners) 20.dp else 24.dp
 
@@ -1390,6 +1390,34 @@ private fun SettingsTab(
                         }
                     }
                 }
+            }
+        }
+
+        item {
+            SettingsGroup(cornerRadius = cardCorner) {
+                SettingsCardRow(
+                    title = strings.softwareUpdateTitle,
+                    summary = versionLabel,
+                    showArrow = true,
+                    leadingContent = { SettingsLeadingIcon(Icons.Rounded.Refresh, Color(0xFF1677FF)) },
+                    onClick = {
+                        context.startActivity(Intent(context, SoftwareUpdateActivity::class.java))
+                    },
+                )
+                SettingsDivider()
+                SettingsCardRow(
+                    title = "GitHub",
+                    summary = PROJECT_REPO,
+                    showArrow = true,
+                    onClick = { context.openProjectLink("https://github.com/$PROJECT_REPO") },
+                )
+                SettingsDivider()
+                SettingsCardRow(
+                    title = "Telegram",
+                    summary = "@NewColorXPsc",
+                    showArrow = true,
+                    onClick = { context.openProjectLink("https://t.me/NewColorXPsc") },
+                )
             }
         }
 

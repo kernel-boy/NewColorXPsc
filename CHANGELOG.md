@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.1
+
+- Speed up tab transitions and reuse dialog gradients between frames.
+- Remove redundant root checks on the update screen and legacy Android branches.
+- Add GitHub and Telegram links and a Settings entry for private GitHub Releases.
+- Prepare signed release publishing after verified pushes to main.
+
+- Keep existing AOD and Settings media if a replacement fails or the storage indicator rejects a video.
+- Recognize HEIC, HEIF and AVIF photo headers before checking for MP4 video.
+
 ## 1.1.0 — pre-release
 
 - Hardened root command execution with bounded output, timeouts, and process cleanup.

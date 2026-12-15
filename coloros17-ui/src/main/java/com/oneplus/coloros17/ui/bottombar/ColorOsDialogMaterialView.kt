@@ -8,7 +8,6 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
-import android.graphics.RectF
 import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.graphics.Shader
@@ -64,6 +63,12 @@ internal class ColorOsDialogMaterialView(
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         updateEdgeShader(w.toFloat(), h.toFloat())
+        if (kind != Kind.Panel && w > 0 && h > 0) {
+            edgePaint.strokeWidth = density
+            edgePaint.shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(),
+                intArrayOf(if (darkTheme) 0x40FFFFFF else 0x99FFFFFF.toInt(), 0x08FFFFFF, if (darkTheme) 0x20FFFFFF else 0x55FFFFFF),
+                floatArrayOf(0f, .5f, 1f), Shader.TileMode.CLAMP)
+        }
         spotlight?.onSizeChanged(w, h)
         post(::applyMaterial)
     }
@@ -236,13 +241,8 @@ internal class ColorOsDialogMaterialView(
         }
         if (kind == Kind.Panel) return
         val inset = .5f * density
-        val radius = if (kind == Kind.Panel) min(45f * density, height / 2f) else min(width, height) / 2f
-        edgePaint.strokeWidth = density
-        edgePaint.shader = LinearGradient(0f, 0f, width.toFloat(), height.toFloat(),
-            intArrayOf(if (darkTheme) 0x40FFFFFF else 0x99FFFFFF.toInt(), 0x08FFFFFF, if (darkTheme) 0x20FFFFFF else 0x55FFFFFF),
-            floatArrayOf(0f, .5f, 1f), Shader.TileMode.CLAMP)
-        canvas.drawRoundRect(RectF(inset, inset, width - inset, height - inset), radius, radius, edgePaint)
-        edgePaint.shader = null
+        val radius = min(width, height) / 2f
+        canvas.drawRoundRect(inset, inset, width - inset, height - inset, radius, radius, edgePaint)
     }
 
     private fun colorFloats(color: Int) = floatArrayOf(Color.red(color) / 255f, Color.green(color) / 255f, Color.blue(color) / 255f, Color.alpha(color) / 255f)

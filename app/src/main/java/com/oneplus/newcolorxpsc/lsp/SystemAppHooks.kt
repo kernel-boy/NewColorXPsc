@@ -14,7 +14,6 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.DrawableWrapper
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
-import android.os.Build
 import android.os.Environment
 import android.os.SystemClock
 import android.text.InputFilter
@@ -512,9 +511,7 @@ internal object SystemAppHooks {
                             if (lp.screenBrightness > 0.85f) {
                                 lp.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
                             }
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-                                lp.colorMode != ActivityInfo.COLOR_MODE_DEFAULT
-                            ) {
+                            if (lp.colorMode != ActivityInfo.COLOR_MODE_DEFAULT) {
                                 lp.colorMode = ActivityInfo.COLOR_MODE_DEFAULT
                             }
                         }
