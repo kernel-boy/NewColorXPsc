@@ -46,6 +46,8 @@ import java.security.MessageDigest
 
 private data class IconChoice(val id: String, val label: String, val preview: String, val packageName: String)
 
+private val baseIcon = IconChoice("base", "Основная", "", "NewColorXPsc.apk")
+
 private val iconChoices = listOf(
     IconChoice("space", "Космос", "icon-space.png", "NewColorXPsc-space.apk"),
     IconChoice("insight", "Идея", "icon-insight.png", "NewColorXPsc-insight.apk"),
@@ -82,6 +84,17 @@ internal fun ProjectIconPicker() {
         }
     }
 
+    fun requestIconChange(choice: IconChoice) {
+        if (busy) return
+        if (!context.packageManager.canRequestPackageInstalls()) {
+            pendingChoice = choice
+            permission.launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                android.net.Uri.parse("package:${context.packageName}")))
+            return
+        }
+        downloadAndInstall(choice)
+    }
+
     LaunchedEffect(installAllowed.value) {
         val choice = pendingChoice
         if (installAllowed.value && choice != null) {
@@ -113,25 +126,16 @@ internal fun ProjectIconPicker() {
                                 .toBitmap(128, 128)
                         },
                         selected = BuildConfig.LAUNCHER_ICON == "base",
-                        enabled = !busy,
-                    ) { }
+                        enabled = !busy && BuildConfig.LAUNCHER_ICON != "base",
+                    ) { requestIconChange(baseIcon) }
                 }
                 items(iconChoices, key = { it.id }) { choice ->
                     IconChoiceItem(
                         label = choice.label,
                         bitmap = loadedIcons.getValue(choice.id),
                         selected = BuildConfig.LAUNCHER_ICON == choice.id,
-                        enabled = !busy,
-                    ) {
-                        if (busy) return@IconChoiceItem
-                        if (!context.packageManager.canRequestPackageInstalls()) {
-                            pendingChoice = choice
-                            permission.launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                android.net.Uri.parse("package:${context.packageName}")))
-                            return@IconChoiceItem
-                        }
-                        downloadAndInstall(choice)
-                    }
+                        enabled = !busy && BuildConfig.LAUNCHER_ICON != choice.id,
+                    ) { requestIconChange(choice) }
                 }
             }
             if (busy) Text("Загрузка приложения…", modifier = Modifier.align(Alignment.CenterHorizontally))

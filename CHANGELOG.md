@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.8
+
+- Allow switching back to the base launcher icon from the icon strip.
+- Automatically continue the selected icon update after granting install permission.
+
 ## 1.1.7
 
 - Replace the app's default launcher icon with the supplied ColorOS gradient cube mark.
