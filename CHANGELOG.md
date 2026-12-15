@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.12
+
+- Use the exact supplied icon artwork in adaptive launcher resources and every density.
+
 ## 1.1.11
 
 - Refresh every launcher icon density from the supplied gradient cube artwork.

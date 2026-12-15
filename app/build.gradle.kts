@@ -44,8 +44,8 @@ android {
         applicationId = "com.oneplus.newcolorxpsc"
         minSdk = 33
         targetSdk = 36
-        versionCode = providers.gradleProperty("buildNumber").orNull?.toInt() ?: 13
-        versionName = "1.1.11"
+        versionCode = providers.gradleProperty("buildNumber").orNull?.toInt() ?: 14
+        versionName = "1.1.12"
     }
 
     buildTypes {
