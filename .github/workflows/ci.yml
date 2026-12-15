@@ -104,5 +104,5 @@ jobs:
           head_sha=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
           if [ "$head_sha" != "$GITHUB_SHA" ]; then exit 0; fi
           number=$((1000 + GITHUB_RUN_NUMBER))
-          gh release create "build-$number" NewColorXPsc.apk NewColorXPsc-space.apk NewColorXPsc-insight.apk NewColorXPsc-green.apk icon-space.png icon-insight.png icon-green.png SHA256SUMS.txt \
+          gh release create "build-$number" NewColorXPsc.apk NewColorXPsc-space.apk NewColorXPsc-insight.apk NewColorXPsc-green.apk icon-base.png icon-space.png icon-insight.png icon-green.png SHA256SUMS.txt \
             --target "$GITHUB_SHA" --latest --title "NewColorXPsc #$number" --notes "Revision $GITHUB_SHA"

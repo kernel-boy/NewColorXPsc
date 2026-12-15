@@ -33,7 +33,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.drawable.toBitmap
 import com.oneplus.coloros17.ui.components.SettingsGroup
 import com.oneplus.newcolorxpsc.BuildConfig
 import kotlinx.coroutines.Dispatchers
@@ -46,13 +45,15 @@ import java.security.MessageDigest
 
 private data class IconChoice(val id: String, val label: String, val preview: String, val packageName: String)
 
-private val baseIcon = IconChoice("base", "Основная", "", "NewColorXPsc.apk")
+private val baseIcon = IconChoice("base", "Основная", "icon-base.png", "NewColorXPsc.apk")
 
 private val iconChoices = listOf(
     IconChoice("space", "Космос", "icon-space.png", "NewColorXPsc-space.apk"),
     IconChoice("insight", "Идея", "icon-insight.png", "NewColorXPsc-insight.apk"),
     IconChoice("green", "Куб", "icon-green.png", "NewColorXPsc-green.apk"),
 )
+
+private val previewChoices = listOf(baseIcon) + iconChoices
 
 /** Show the icon strip only after every remote preview is downloaded and verified. */
 @Composable
@@ -105,7 +106,7 @@ internal fun ProjectIconPicker() {
 
     LaunchedEffect(context) {
         icons = withContext(Dispatchers.IO) {
-            runCatching { iconChoices.associate { it.id to downloadPreview(it) } }.getOrNull()
+            runCatching { previewChoices.associate { it.id to downloadPreview(it) } }.getOrNull()
         }
     }
 
@@ -121,10 +122,7 @@ internal fun ProjectIconPicker() {
                 item {
                     IconChoiceItem(
                         label = "Основная",
-                        bitmap = remember(context) {
-                            context.packageManager.getApplicationIcon(context.packageName)
-                                .toBitmap(128, 128)
-                        },
+                        bitmap = loadedIcons.getValue("base"),
                         selected = BuildConfig.LAUNCHER_ICON == "base",
                         enabled = !busy && BuildConfig.LAUNCHER_ICON != "base",
                     ) { requestIconChange(baseIcon) }
@@ -169,6 +167,7 @@ private fun IconChoiceItem(
 private suspend fun downloadPreview(choice: IconChoice): Bitmap {
     val bytes = downloadBytes("${choice.preview}", 1_000_000)
     val expected = when (choice.id) {
+        "base" -> "f6b99d8d6e89c8b9986ba87eb21ebef963f377fef7a669dc9335c44237100455"
         "space" -> "91c5a501963ec763b19a2f8971d844e94f37f57e9fc57e8a4172e07b1218ca3e"
         "insight" -> "6839f241bc4d7e248e32ad50af9b1ebefc135f9190033051a46586884e2ee56d"
         else -> "10e132c05e6b00b9222fd6ae7e4adc6a52e7d4070bd61381bf6b6be42258d9af"

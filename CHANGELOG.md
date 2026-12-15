@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.9
+
+- Load the base icon preview remotely so it stays correct after switching app icon variants.
+
 ## 1.1.8
 
 - Allow switching back to the base launcher icon from the icon strip.
