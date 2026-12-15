@@ -1,7 +1,9 @@
 package com.oneplus.newcolorxpsc.ui
 
 import android.app.WallpaperColors
-import android.app.WallpaperManager
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -51,7 +53,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -69,15 +70,8 @@ internal data class WallpaperGlassStyle(
 )
 
 @Composable
-private fun rememberWallpaperGlassStyle(): WallpaperGlassStyle {
-    val context = LocalContext.current
-    return remember(context) {
-        val colors = runCatching {
-            val wm = WallpaperManager.getInstance(context)
-            wm.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
-                ?: wm.getWallpaperColors(WallpaperManager.FLAG_LOCK)
-        }.getOrNull()
-
+private fun rememberWallpaperGlassStyle(colors: WallpaperColors?): WallpaperGlassStyle {
+    return remember(colors) {
         val primary = colors?.primaryColor?.toArgb()?.let(::Color) ?: Color(0xFF5C6BC0)
         val secondary = colors?.secondaryColor?.toArgb()?.let(::Color) ?: primary
         val isLightWallpaper = if (colors != null) {
@@ -111,10 +105,11 @@ internal fun SoftwareUpdateContent(
 ) {
     val marketName = remember { RootAndLspHelper.readMarketName() }
     val hapticClick = rememberHapticClick()
-    val glassStyle = rememberWallpaperGlassStyle()
+    val backdrop by rememberUpdateBackdrop()
+    val glassStyle = rememberWallpaperGlassStyle(backdrop.colors)
     var showMenuPopup by remember { mutableStateOf(false) }
 
-    val isTablet = LocalConfiguration.current.smallestScreenWidthDp >= 600
+    val fontScale = LocalConfiguration.current.fontScale
     val versionLabel = RootAndLspHelper.appVersionLabel
     BackHandler {
         onBack()
@@ -138,7 +133,10 @@ internal fun SoftwareUpdateContent(
     val textShadow = remember {
         Shadow(color = Color.Black.copy(alpha = 0.4f), offset = Offset(0f, 2f), blurRadius = 10f)
     }
-    // Android draws the current wallpaper behind this window, including live wallpapers.
+    val fallback = remember(backdrop.colors) {
+        val tint = backdrop.colors?.primaryColor?.toArgb()?.let(::Color) ?: Color(0xFF36578B)
+        Brush.verticalGradient(listOf(lerp(Color(0xFF101522), tint.copy(alpha = 1f), .68f), Color(0xFF101522)))
+    }
     val scrim = remember {
         Brush.verticalGradient(
             0f to Color.Black.copy(alpha = 0.32f),
@@ -146,7 +144,11 @@ internal fun SoftwareUpdateContent(
             1f to Color.Black.copy(alpha = 0.62f),
         )
     }
-    Box(modifier = Modifier.fillMaxSize().background(scrim)) {
+    Box(modifier = Modifier.fillMaxSize().background(fallback)) {
+        backdrop.image?.let {
+            Image(it, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        }
+        Box(Modifier.fillMaxSize().background(scrim))
         CompositionLocalProvider(
             LocalTextStyle provides LocalTextStyle.current.copy(shadow = textShadow),
         ) {
@@ -160,13 +162,13 @@ internal fun SoftwareUpdateContent(
             ) {
                 Row(
                     modifier = Modifier
+                        .widthIn(max = 840.dp)
                         .fillMaxWidth()
-                        .then(if (isTablet) Modifier.widthIn(max = 840.dp) else Modifier)
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                         ColorOsTopBarButton(
                             onClick = {
                                 hapticClick()
@@ -184,7 +186,7 @@ internal fun SoftwareUpdateContent(
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = null,
+                                contentDescription = lStr("Назад", "Back", "Артҡа", "返回"),
                                 tint = primaryTextColor,
                                 modifier = Modifier.size(22.dp),
                             )
@@ -194,7 +196,9 @@ internal fun SoftwareUpdateContent(
                             color = primaryTextColor,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Medium,
-                            modifier = Modifier.padding(start = 14.dp),
+                            modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
 
@@ -216,7 +220,7 @@ internal fun SoftwareUpdateContent(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.MoreVert,
-                                contentDescription = null,
+                                contentDescription = lStr("Сведения", "Details", "Мәғлүмәт", "详情"),
                                 tint = primaryTextColor,
                                 modifier = Modifier.size(20.dp),
                             )
@@ -238,26 +242,12 @@ internal fun SoftwareUpdateContent(
 
                 BoxWithConstraints(
                     modifier = Modifier
+                        .widthIn(max = 640.dp)
                         .fillMaxWidth()
-                        .then(if (isTablet) Modifier.widthIn(max = 640.dp) else Modifier)
                         .weight(1f),
                 ) {
-                    val isNarrowPhone = !isTablet && maxWidth < 340.dp
-                    val heroTopPadding = when {
-                        isTablet -> 64.dp
-                        isNarrowPhone -> 32.dp
-                        else -> 44.dp
-                    }
-                    val heroNumberSize = when {
-                        isTablet -> 128.sp
-                        isNarrowPhone -> 92.sp
-                        else -> 112.sp
-                    }
-                    val heroLineHeight = when {
-                        isTablet -> 118.sp
-                        isNarrowPhone -> 86.sp
-                        else -> 104.sp
-                    }
+                    val panelPadding = if (maxHeight < 420.dp) 12.dp else 28.dp
+                    val layout = updateLayout(maxWidth.value.toInt(), maxHeight.value.toInt(), fontScale)
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -269,21 +259,22 @@ internal fun SoftwareUpdateContent(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = heroTopPadding),
+                                .padding(top = layout.topDp.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Text(
                                 text = "17",
                                 color = primaryTextColor,
-                                fontSize = heroNumberSize,
+                                fontSize = layout.numberSp.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 letterSpacing = (-4).sp,
-                                lineHeight = heroLineHeight,
+                                lineHeight = (layout.numberSp + 4).sp,
                             )
                             Text(
                                 text = "NewColorXPsc",
                                 color = primaryTextColor,
-                                fontSize = if (isTablet) 32.sp else if (isNarrowPhone) 24.sp else 28.sp,
+                                fontSize = layout.nameSp.sp,
+                                textAlign = TextAlign.Center,
                                 fontWeight = FontWeight.SemiBold,
                                 letterSpacing = (-0.5).sp,
                             )
@@ -302,7 +293,7 @@ internal fun SoftwareUpdateContent(
                                 .fillMaxWidth()
                                 .padding(
                                     horizontal = 24.dp,
-                                    vertical = if (isTablet) 32.dp else 28.dp,
+                                    vertical = panelPadding,
                                 ),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {

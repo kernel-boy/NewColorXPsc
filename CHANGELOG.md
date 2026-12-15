@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.5
+
+- Keep the update window opaque during exit and render a static home wallpaper or a palette-based background.
+- Adapt the header and controls to narrow windows, large text and split screen.
+- Share one icon loader for module and application lists, and avoid repeated package lookups.
+- Isolate download progress updates from the rest of the screen.
+
 ## 1.1.4
 
 - Add elastic press and drag feedback to the update controls.

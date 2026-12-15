@@ -6,7 +6,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.oneplus.newcolorxpsc.lsp.LspServiceBridge
 import com.oneplus.newcolorxpsc.system.DeviceCompatibility
-import com.oneplus.newcolorxpsc.ui.ModuleIconCache
 import com.oneplus.newcolorxpsc.ui.NewColorXPscApp
 import com.oneplus.newcolorxpsc.ui.common.AppIconLoader
 
@@ -16,7 +15,6 @@ class MainActivity : ComponentActivity() {
         DeviceCompatibility.applyResponsiveOrientation(this)
         LspServiceBridge.init(applicationContext)
         AppIconLoader.registerTrimCallbacks(applicationContext)
-        ModuleIconCache.startPreload(applicationContext)
         enableEdgeToEdge()
         setContent {
             NewColorXPscApp()

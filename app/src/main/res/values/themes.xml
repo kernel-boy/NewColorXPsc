@@ -9,8 +9,8 @@
 
     <style name="Theme.NewColorXPsc.SoftwareUpdate" parent="Theme.NewColorXPsc">
         <item name="android:windowIsTranslucent">false</item>
-        <item name="android:windowShowWallpaper">true</item>
+        <item name="android:windowShowWallpaper">false</item>
         <item name="android:windowDisablePreview">true</item>
-        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowBackground">#101522</item>
     </style>
 </resources>

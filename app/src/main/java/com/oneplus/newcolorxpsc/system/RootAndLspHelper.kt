@@ -62,9 +62,14 @@ object RootAndLspHelper {
             .ifBlank { getSystemProperty("ro.build.version.realmecustom", "") }
             .ifBlank { "Android ${Build.VERSION.RELEASE}" }
 
+    @Volatile
+    internal var rootConfirmed = false
+        private set
+
     suspend fun collectDiagnostics(): DeviceDiagnostics = withContext(Dispatchers.IO) {
         val rootResult = runSuCommand("id -u")
         val isRoot = rootResult.success && rootResult.output.lineSequence().firstOrNull()?.trim() == "0"
+        rootConfirmed = isRoot
         val suVer = if (isRoot) {
             runSuCommand("su -v").output.lineSequence().firstOrNull { it.isNotBlank() }?.trim()
         } else {

@@ -283,9 +283,7 @@ private fun NewColorXPscContent(
         diagnostics = RootAndLspHelper.collectDiagnostics()
     }
 
-    LaunchedEffect(Unit) {
-        ModuleIconCache.preload(context)
-    }
+    val moduleApps = rememberModuleApps(strings, resolvedLang)
 
     LaunchedEffect(lspConnected) {
         diagnostics = diagnostics.copy(isLsposedConnected = lspConnected)
@@ -547,6 +545,7 @@ private fun NewColorXPscContent(
                                 },
                             )
                             1 -> ModulesTabContent(
+                                resolvedApps = moduleApps,
                                 strings = strings,
                                 isLsposedConnected = diagnostics.isLsposedConnected,
                                 isTabActive = modulesActive,

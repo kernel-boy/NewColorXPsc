@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -44,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -76,7 +78,6 @@ internal fun UpdatePanel(
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val access = remember(context) { ReleaseAccess(context) }
-    val transfer by download.transfer.collectAsState()
     var result by remember { mutableStateOf(download.selected ?: ReleaseResult(Check.LOADING)) }
     var edit by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<String?>(null) }
@@ -133,7 +134,7 @@ internal fun UpdatePanel(
     }
     Spacer(Modifier.height(20.dp))
     when {
-        available -> PackageControls(result, download, transfer, strings, glass)
+        available -> PackageControls(result, download, strings, glass)
         result.state == Check.LOADING -> Spacer(Modifier.height(52.dp))
         else -> UpdateAction(
             label = lStr("Проверить ещё раз", "Check again", "Ҡабат тикшерергә", "重新检查"),
@@ -198,6 +199,7 @@ private fun UpdateAction(
     onClick: () -> Unit,
 ) {
     val haptic = rememberHapticClick()
+    val largeText = LocalDensity.current.fontScale >= 1.3f
     val fill = if (glass == null) {
         Modifier.background(ColorOS17Theme.tokens.primary)
     } else {
@@ -206,7 +208,7 @@ private fun UpdateAction(
             .border(1.dp, glass.borderBrush, CircleShape)
     }
     ColorOsTopBarButton(
-        modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth().height(52.dp),
+        modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth().height(if (largeText) 88.dp else 52.dp),
         onClick = { haptic(); onClick() },
         background = { Box(Modifier.fillMaxSize().clip(CircleShape).then(fill)) },
     ) {
@@ -217,7 +219,7 @@ private fun UpdateAction(
         ) {
             icon()
             Text(label, color = Color.White, fontWeight = FontWeight.Medium, fontSize = 16.sp,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, style = androidx.compose.ui.text.TextStyle.Default)
+                maxLines = if (largeText) 2 else 1, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis, style = androidx.compose.ui.text.TextStyle.Default)
         }
     }
 }
@@ -226,11 +228,11 @@ private fun UpdateAction(
 private fun PackageControls(
     release: ReleaseResult,
     download: UpdateDownload,
-    transfer: Transfer,
     strings: AppStrings,
     glass: WallpaperGlassStyle,
 ) {
     val context = LocalContext.current
+    val transfer by download.transfer.collectAsState()
     val error = lStr("Не удалось открыть установщик", "Installer unavailable", "Урнаштырыусы асылманы", "无法打开安装程序")
     val permission = lStr("Разрешите установку из NewColorXPsc", "Allow installs from NewColorXPsc",
         "NewColorXPsc аша ҡуйырға рөхсәт итегеҙ", "请允许 NewColorXPsc 安装应用")
@@ -277,9 +279,9 @@ private fun PackageControls(
             }
             val haptic = rememberHapticClick()
             Row(
-                modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth().height(56.dp)
+                modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth().heightIn(min = 56.dp)
                     .clip(CircleShape).background(glass.fillBrush).background(Color.Black.copy(alpha = .38f))
-                    .border(1.dp, glass.borderBrush, CircleShape).padding(start = 20.dp, end = 5.dp),
+                    .border(1.dp, glass.borderBrush, CircleShape).padding(start = 20.dp, end = 5.dp, top = 5.dp, bottom = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {

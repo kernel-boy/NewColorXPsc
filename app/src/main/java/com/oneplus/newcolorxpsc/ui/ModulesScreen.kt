@@ -1,6 +1,5 @@
 package com.oneplus.newcolorxpsc.ui
 
-import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -34,23 +33,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Bedtime
-import androidx.compose.material.icons.rounded.Brightness6
-import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.Checklist
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.PhotoLibrary
-import androidx.compose.material.icons.rounded.PictureInPictureAlt
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Shop
-import androidx.compose.material.icons.rounded.SportsEsports
-import androidx.compose.material.icons.rounded.Translate
-import androidx.compose.material.icons.rounded.Vibration
-import androidx.compose.material.icons.rounded.WbSunny
-import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -82,7 +67,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
@@ -96,7 +80,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.graphics.drawable.toBitmap
 import com.oneplus.coloros17.ui.bottombar.ColorOs17CardShape
 import com.oneplus.coloros17.ui.bottombar.ColorOs17ScrollableScaffold
 import com.oneplus.coloros17.ui.bottombar.ColorOs17SearchBar
@@ -114,14 +97,10 @@ import com.oneplus.newcolorxpsc.lsp.LspServiceBridge
 import com.oneplus.newcolorxpsc.system.DeviceCompatibility
 import com.oneplus.newcolorxpsc.system.DisplayCapabilitiesDetector
 import com.oneplus.newcolorxpsc.system.ModuleSupportStatus
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.concurrent.ConcurrentHashMap
 
 private val ColorOsFastOutSlowIn = CubicBezierEasing(0.4f, 0.0f, 0.2f, 1.0f)
 private val ModuleTileIconShape = ColorOs17CardShape(22.dp, 22.dp, preferenceGroup = false)
@@ -229,144 +208,6 @@ private val searchableModuleFeatures = listOf(
     ModuleFeatureSpec(LspPrefs.KEY_SETTINGS_GARLANDS_ENABLED, "Переливающиеся гирлянды на плашках и кнопках", "Twinkling garlands on Settings cards & buttons", "Плашкаларҙа һәм төймәләрҙә йымылдаусы гирляндалар", "设置卡片与按钮霓虹彩灯串装饰", "Настройки", "Settings", "Көйләүҙәр", "系统设置"),
 )
 
-object ModuleIconCache {
-    private val cache = ConcurrentHashMap<String, Pair<String, ImageBitmap?>>()
-    private val preloadScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-
-    @Volatile
-    private var preloaded = false
-
-    @Volatile
-    private var inFlight: CompletableDeferred<Unit>? = null
-
-    private val packageGroups = listOf(
-        listOf("com.coloros.smartsidebar", "com.coloros.floatassistant", "com.oplus.screenrecorder"),
-        listOf("com.oplus.wallpapers", "com.oplus.aod", "com.oplus.eyeprotect", "com.android.settings"),
-        listOf("com.coloros.soundrecorder", "com.oplus.melody", "com.oplus.audio.effectcenter", "com.android.settings"),
-        listOf("com.oplus.notificationmanager", "com.android.systemui", "com.android.settings"),
-        listOf("com.oplus.aod", "com.oplus.keyguard.clock.base", "com.oplus.wallpapers"),
-        listOf("com.android.settings"),
-        listOf("com.coloros.note", "com.oneplus.note", "com.oplus.note"),
-        listOf("com.coloros.calculator", "com.oneplus.calculator", "com.oplus.calculator"),
-        listOf("com.heytap.speechassist", "com.oplus.aiwidgets", "com.oplus.ovoicemanager", "com.oplus.aiunit"),
-        listOf("com.coloros.gallery3d", "com.oneplus.gallery"),
-        listOf("com.heytap.market", "com.oplus.market"),
-        listOf("com.nearme.gamecenter", "com.oplus.games", "com.coloros.gamespace"),
-        listOf("com.coloros.translate", "com.oplus.translate"),
-        listOf("com.coloros.weather.service", "com.coloros.weather2", "net.oneplus.weather"),
-    )
-
-    private val trimRegistered = java.util.concurrent.atomic.AtomicBoolean(false)
-
-    fun startPreload(context: Context) {
-        if (trimRegistered.compareAndSet(false, true)) {
-            context.applicationContext.registerComponentCallbacks(object : android.content.ComponentCallbacks2 {
-                override fun onTrimMemory(level: Int) {
-                    if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
-                        clearIcons()
-                    }
-                }
-                override fun onConfigurationChanged(newConfig: android.content.res.Configuration) = Unit
-                @Suppress("OVERRIDE_DEPRECATION")
-                override fun onLowMemory() = clearIcons()
-            })
-        }
-        if (preloaded || inFlight != null) return
-        val deferred = CompletableDeferred<Unit>()
-        inFlight = deferred
-        val appCtx = context.applicationContext
-        preloadScope.launch {
-            try {
-                loadAllIcons(appCtx)
-            } finally {
-                preloaded = true
-                deferred.complete(Unit)
-                inFlight = null
-            }
-        }
-    }
-
-    suspend fun preload(context: Context) {
-        if (preloaded) return
-        val running = inFlight
-        if (running != null) {
-            running.await()
-            return
-        }
-        startPreload(context)
-        inFlight?.await()
-    }
-
-    private fun loadAllIcons(context: Context) {
-        val pm = context.packageManager
-        packageGroups.forEach { candidates ->
-            val key = candidates.joinToString(",")
-            if (!cache.containsKey(key)) {
-                var fallbackInfo: android.content.pm.ApplicationInfo? = null
-                var chosenInfo: android.content.pm.ApplicationInfo? = null
-                for (pkg in candidates) {
-                    val info = runCatching { pm.getApplicationInfo(pkg, 0) }.getOrNull() ?: continue
-                    if (fallbackInfo == null) fallbackInfo = info
-                    if (info.icon != 0) {
-                        chosenInfo = info
-                        break
-                    }
-                }
-                val finalInfo = chosenInfo ?: fallbackInfo
-                if (finalInfo != null) {
-                    val label = runCatching { pm.getApplicationLabel(finalInfo).toString() }
-                        .getOrNull()
-                        ?.takeIf { it.isNotBlank() }
-                        ?: ""
-                    val icon = runCatching {
-                        pm.getApplicationIcon(finalInfo).toBitmap(width = 128, height = 128).asImageBitmap()
-                    }.getOrNull()
-                    cache[key] = label to icon
-                }
-            }
-        }
-    }
-
-    fun clearIcons() {
-        cache.replaceAll { _, pair -> pair.first to null }
-        preloaded = false
-    }
-
-    internal fun resolveCached(entry: ModuleAppEntry): ResolvedModuleApp {
-        if (entry.packageCandidates.isEmpty()) {
-            return ResolvedModuleApp(entry = entry, label = entry.fallbackLabel, icon = null)
-        }
-        val key = entry.packageCandidates.joinToString(",")
-        val hit = cache[key]
-        return if (hit != null) {
-            ResolvedModuleApp(
-                entry = entry,
-                label = if (entry.useSystemLabel && hit.first.isNotBlank()) hit.first else entry.fallbackLabel,
-                icon = hit.second,
-            )
-        } else {
-            ResolvedModuleApp(entry = entry, label = entry.fallbackLabel, icon = null)
-        }
-    }
-}
-
-@Composable
-private fun rememberResolvedModuleApps(entries: List<ModuleAppEntry>): List<ResolvedModuleApp> {
-    val context = LocalContext.current
-    var resolved by remember(entries) {
-        mutableStateOf(entries.map { ModuleIconCache.resolveCached(it) })
-    }
-    LaunchedEffect(context, entries) {
-        if (resolved.any { it.icon == null }) {
-            withContext(Dispatchers.IO) {
-                ModuleIconCache.preload(context)
-            }
-            resolved = entries.map { ModuleIconCache.resolveCached(it) }
-        }
-    }
-    return resolved
-}
-
 private sealed interface ModuleZoomRoute {
     data class App(val page: ModuleAppPage) : ModuleZoomRoute
     data object EnabledFeatures : ModuleZoomRoute
@@ -379,7 +220,8 @@ private data class ActiveZoomOverlay(
 )
 
 @Composable
-fun ModulesTabContent(
+internal fun ModulesTabContent(
+    resolvedApps: List<ResolvedModuleApp>,
     strings: AppStrings,
     isLsposedConnected: Boolean,
     isTabActive: Boolean = true,
@@ -388,7 +230,6 @@ fun ModulesTabContent(
     onOverlayOpenChange: (Boolean) -> Unit = {},
     onBottomBarHiddenChange: (Boolean) -> Unit = {},
 ) {
-    val lang = LocalAppLang.current
     val context = LocalContext.current
     val compatReport = remember(context) { DeviceCompatibility.detect(context) }
     val displayCaps = remember(context) { DisplayCapabilitiesDetector.detect(context) }
@@ -405,103 +246,6 @@ fun ModulesTabContent(
         }
     }
 
-    val entries = remember(strings, lang) {
-        listOf(
-            ModuleAppEntry(
-                page = ModuleAppPage.SMALL_WINDOWS,
-                fallbackLabel = strings.modulesSectionSmallWindows,
-                iconGlyph = Icons.Rounded.PictureInPictureAlt,
-                packageCandidates = listOf("com.coloros.smartsidebar", "com.coloros.floatassistant", "com.oplus.screenrecorder"),
-                useSystemLabel = false,
-            ),
-            ModuleAppEntry(
-                page = ModuleAppPage.DISPLAY,
-                fallbackLabel = strings.modulesSectionDisplay,
-                iconGlyph = Icons.Rounded.Brightness6,
-                packageCandidates = listOf("com.oplus.wallpapers", "com.oplus.aod", "com.oplus.eyeprotect", "com.android.settings"),
-                useSystemLabel = false,
-            ),
-            ModuleAppEntry(
-                page = ModuleAppPage.VIBRATION,
-                fallbackLabel = strings.modulesSectionVibration,
-                iconGlyph = Icons.Rounded.Vibration,
-                packageCandidates = listOf("com.coloros.soundrecorder", "com.oplus.melody", "com.oplus.audio.effectcenter", "com.android.settings"),
-                badge = strings.badgeUnstable,
-                useSystemLabel = false,
-            ),
-            ModuleAppEntry(
-                page = ModuleAppPage.SYSTEM_UI,
-                fallbackLabel = tr(lang, "SystemUI и Cloud", "SystemUI", "SystemUI һәм Cloud", "系统界面与流体云"),
-                iconGlyph = Icons.Rounded.Widgets,
-                packageCandidates = listOf("com.oplus.notificationmanager", "com.android.systemui", "com.android.settings"),
-                useSystemLabel = false,
-            ),
-            ModuleAppEntry(
-                page = ModuleAppPage.AOD_LOCKSCREEN,
-                fallbackLabel = tr(lang, "AOD и Экран", "AOD & Lock", "AOD һәм Экран", "息屏与锁屏"),
-                iconGlyph = Icons.Rounded.Bedtime,
-                packageCandidates = listOf("com.oplus.aod", "com.oplus.keyguard.clock.base", "com.oplus.wallpapers"),
-                useSystemLabel = false,
-            ),
-            ModuleAppEntry(
-                page = ModuleAppPage.SETTINGS,
-                fallbackLabel = tr(lang, "Настройки", "Settings", "Көйләүҙәр", "系统设置"),
-                iconGlyph = Icons.Rounded.Settings,
-                packageCandidates = listOf("com.android.settings"),
-            ),
-            ModuleAppEntry(
-                page = ModuleAppPage.NOTES,
-                fallbackLabel = tr(lang, "Заметки", "Notes", "Яҙмалар", "便签"),
-                iconGlyph = Icons.Rounded.Description,
-                packageCandidates = listOf("com.coloros.note", "com.oneplus.note", "com.oplus.note"),
-            ),
-            ModuleAppEntry(
-                page = ModuleAppPage.CALCULATOR,
-                fallbackLabel = tr(lang, "Калькулятор", "Calculator", "Калькулятор", "计算器"),
-                iconGlyph = Icons.Rounded.Calculate,
-                packageCandidates = listOf("com.coloros.calculator", "com.oneplus.calculator", "com.oplus.calculator"),
-            ),
-            ModuleAppEntry(
-                page = ModuleAppPage.BRENO_AI,
-                fallbackLabel = "BrenoAI",
-                iconGlyph = Icons.Rounded.GraphicEq,
-                packageCandidates = listOf("com.heytap.speechassist", "com.oplus.aiwidgets", "com.oplus.ovoicemanager", "com.oplus.aiunit"),
-                useSystemLabel = false,
-            ),
-            ModuleAppEntry(
-                page = ModuleAppPage.GALLERY,
-                fallbackLabel = tr(lang, "Галерея", "Gallery", "Галерея", "相册"),
-                iconGlyph = Icons.Rounded.PhotoLibrary,
-                packageCandidates = listOf("com.coloros.gallery3d", "com.oneplus.gallery"),
-            ),
-            ModuleAppEntry(
-                page = ModuleAppPage.APP_MARKET,
-                fallbackLabel = tr(lang, "App Market", "App Market", "App Market", "应用商店"),
-                iconGlyph = Icons.Rounded.Shop,
-                packageCandidates = listOf("com.heytap.market", "com.oplus.market"),
-            ),
-            ModuleAppEntry(
-                page = ModuleAppPage.GAME_CENTER,
-                fallbackLabel = tr(lang, "Game Center", "Game Center", "Game Center", "游戏中心"),
-                iconGlyph = Icons.Rounded.SportsEsports,
-                packageCandidates = listOf("com.nearme.gamecenter", "com.oplus.games", "com.coloros.gamespace"),
-            ),
-            ModuleAppEntry(
-                page = ModuleAppPage.TRANSLATOR,
-                fallbackLabel = tr(lang, "Переводчик", "Translate", "Тәржемәсе", "翻译"),
-                iconGlyph = Icons.Rounded.Translate,
-                packageCandidates = listOf("com.coloros.translate", "com.oplus.translate"),
-            ),
-            ModuleAppEntry(
-                page = ModuleAppPage.WEATHER,
-                fallbackLabel = tr(lang, "Погода", "Weather", "Һауа торошо", "天气"),
-                iconGlyph = Icons.Rounded.WbSunny,
-                packageCandidates = listOf("com.coloros.weather.service", "com.coloros.weather2", "net.oneplus.weather"),
-            ),
-        )
-    }
-
-    val resolvedApps = rememberResolvedModuleApps(entries)
     val tokens = ColorOS17Theme.tokens
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current

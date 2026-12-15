@@ -211,7 +211,7 @@ object DeviceCompatibility {
      * rotation including landscape on tablets (`smallestScreenWidthDp >= 600`).
      */
     fun applyResponsiveOrientation(activity: Activity) {
-        activity.requestedOrientation = if (isTablet(activity)) {
+        activity.requestedOrientation = if (activity.isInMultiWindowMode || isTablet(activity)) {
             ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         } else {
             ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
