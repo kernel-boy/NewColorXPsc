@@ -165,9 +165,9 @@ fun ColorOsTopBarButton(
             }
             Canvas(modifier = Modifier.fillMaxSize()) {
                 if (motion.maskProgress > 0.001f) {
-                    drawCircle(
+                    drawRoundRect(
                         color = maskColor.copy(alpha = maskColor.alpha * motion.maskProgress * feedbackProgress().coerceIn(0f, 1f)),
-                        radius = size.minDimension / 2f,
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.minDimension / 2f),
                     )
                 }
             }

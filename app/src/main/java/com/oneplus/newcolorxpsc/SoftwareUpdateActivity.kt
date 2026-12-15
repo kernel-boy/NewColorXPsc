@@ -6,6 +6,7 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.core.view.WindowCompat
@@ -16,10 +17,13 @@ import com.oneplus.newcolorxpsc.system.DeviceCompatibility
 import com.oneplus.newcolorxpsc.ui.AppLanguage
 import com.oneplus.newcolorxpsc.ui.LocalAppLang
 import com.oneplus.newcolorxpsc.ui.SoftwareUpdateContent
+import com.oneplus.newcolorxpsc.ui.UpdateDownload
 import com.oneplus.newcolorxpsc.ui.resolveLanguage
 import com.oneplus.newcolorxpsc.ui.stringsFor
 
 class SoftwareUpdateActivity : ComponentActivity() {
+    private val download by viewModels<UpdateDownload>()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         DeviceCompatibility.applyResponsiveOrientation(this)
@@ -47,6 +51,7 @@ class SoftwareUpdateActivity : ComponentActivity() {
             ColorOS17Theme(darkTheme = true) {
                 CompositionLocalProvider(LocalAppLang provides resolvedLang) {
                     SoftwareUpdateContent(
+                        download = download,
                         strings = strings,
                         onBack = { finish() },
                     )

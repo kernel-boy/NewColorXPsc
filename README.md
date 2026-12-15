@@ -6,12 +6,12 @@
 
 ## Обновление на телефоне
 
-1. Откройте **Настройки → Обновление ПО → Доступ к GitHub**.
-2. Для приватного репозитория создайте fine-grained token только для `kernel-boy/NewColorXPsc` с правом чтения Contents. Введите его в приложении и сохраните.
-3. Когда появится новая сборка, нажмите **Скачать пакет**. В браузере войдите в аккаунт с доступом к репозиторию.
-4. Подтвердите установку в Android. Для применения изменений модуля перезагрузите устройство.
+1. Откройте **Настройки → Обновление ПО**. Для публичных релизов вход в GitHub не требуется.
+2. Нажмите **Скачать пакет**. В версии 1.1.4 и новее загрузка идёт в приложении. Её можно приостановить и продолжить. Если закрыть экран, сохранённая часть файла останется в кеше до его очистки.
+3. После проверки APK нажмите **Обновить**. При первом запуске разрешите установку из NewColorXPsc, затем подтвердите обновление в Android.
+4. Для применения изменений модуля перезагрузите устройство.
 
-Приложение проверяет обновления при открытии экрана и раз в минуту, пока экран открыт. Если Android сообщает о несовместимой подписи, сохраните настройки перед сменой канала сборок.
+Версия 1.1.3 и более ранние версии открывают загрузку в браузере. Встроенный загрузчик станет доступен после установки 1.1.4.
 
 ## Build
 
@@ -48,14 +48,13 @@ detection, AOD/UDFPS/freeform support, and legacy-device classification.
 - Configure and verify release signing before publishing.
 - Add the project’s chosen license and dependency notices before uploading to GitHub.
 
-## Private updates
+## In-app updates
 
-Settings → Software update checks GitHub Releases on entry and every 60 seconds
-while visible with a token. Background polling is disabled. For private access,
-use a fine-grained GitHub token restricted to this repository with read-only
-Contents access. The app encrypts it using Android Keystore and excludes it
-from backups. Downloads open in a browser signed into a GitHub account with
-repository access. Installation requires user confirmation.
+The update screen checks the latest public GitHub release on entry, then every
+two minutes while visible and idle (every minute with an optional read-only token).
+The downloader uses HTTPS and resumes partial transfers with Range requests.
+Only a matching SHA-256 digest, package name, newer version code and matching
+signing certificates enable installation. Android requests user confirmation.
 
 Set the repository variable AUTO_PUBLISH to true after configuring signing to publish verified pushes to main. It requires Actions
 secrets RELEASE_KEYSTORE_B64 (base64 keystore), RELEASE_STORE_PASSWORD,

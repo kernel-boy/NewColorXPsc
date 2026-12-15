@@ -2,11 +2,11 @@ package com.oneplus.newcolorxpsc.ui
 
 import android.content.Context
 import android.content.Intent
-import androidx.core.net.toUri
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.AtomicFile
 import android.widget.Toast
+import androidx.core.net.toUri
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -73,6 +73,7 @@ internal data class ReleaseResult(
     val number: Int = 0,
     val bytes: Long = 0,
     val version: String = "",
+    val digest: String = "",
 )
 
 internal fun releaseVersion(title: String): String =
@@ -104,12 +105,15 @@ internal fun checkRelease(token: String, installed: Int): ReleaseResult {
         }
         val release = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
         val assets = release.getJSONArray("assets")
-        val bytes = (0 until assets.length()).firstNotNullOfOrNull {
+        val apk = (0 until assets.length()).firstNotNullOfOrNull {
             val asset = assets.getJSONObject(it)
-            if (asset.getString("name") == "NewColorXPsc.apk") asset.getLong("size") else null
-        } ?: 0L
-        return compareBuild(release.getString("tag_name"), bytes > 0, installed)
-            .copy(bytes = bytes, version = releaseVersion(release.optString("name")))
+            asset.takeIf { it.getString("name") == "NewColorXPsc.apk" }
+        } ?: return ReleaseResult(Check.ERROR)
+        val digest = apk.optString("digest").removePrefix("sha256:")
+        val bytes = apk.getLong("size")
+        if (!validAsset(bytes, digest)) return ReleaseResult(Check.ERROR)
+        return compareBuild(release.getString("tag_name"), true, installed)
+            .copy(bytes = bytes, version = releaseVersion(release.optString("name")), digest = digest)
     } finally {
         connection.disconnect()
     }

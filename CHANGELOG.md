@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.4
+
+- Add elastic press and drag feedback to the update controls.
+- Download public APKs in the app, with progress, pause, resume and retry.
+- Verify the digest, package, build number and signing certificates before launching the Android installer.
+
 ## 1.1.3
 
 - Show the current Android wallpaper behind Software update without root reads or bitmap caching.

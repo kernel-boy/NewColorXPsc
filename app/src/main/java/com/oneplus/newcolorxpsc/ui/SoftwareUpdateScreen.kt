@@ -104,7 +104,8 @@ private fun rememberWallpaperGlassStyle(): WallpaperGlassStyle {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SoftwareUpdateContent(
+internal fun SoftwareUpdateContent(
+    download: UpdateDownload,
     strings: AppStrings,
     onBack: () -> Unit,
 ) {
@@ -305,7 +306,7 @@ fun SoftwareUpdateContent(
                                 ),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            UpdatePanel(strings, primaryTextColor, secondaryTextColor, glassStyle)
+                            UpdatePanel(strings, download, primaryTextColor, secondaryTextColor, glassStyle)
                         }
                     }
                 }
