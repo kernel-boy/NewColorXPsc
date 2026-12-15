@@ -37,10 +37,10 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Verify, lint, and build
-        run: ./gradlew -PbuildNumber="$((1000 + GITHUB_RUN_NUMBER))" :app:testDebugUnitTest :app:lintDebug :coloros17-ui:lintDebug :app:assembleDebug :app:assembleRelease --no-daemon
+        run: ./gradlew -PbuildNumber="$((1000 + GITHUB_RUN_NUMBER))" :app:testBaseDebugUnitTest :app:lintBaseDebug :coloros17-ui:lintDebug :app:assembleBaseDebug :app:assembleBaseRelease :app:assembleSpaceRelease :app:assembleInsightRelease :app:assembleGreenRelease --no-daemon
 
       - name: Write release checksum
-        run: sha256sum app/build/outputs/apk/release/*.apk > app/build/outputs/apk/release/SHA256SUMS.txt
+        run: find app/build/outputs/apk -type f -name '*-release-unsigned.apk' -exec sh -c 'sha256sum "$1" > "${1%.apk}.sha256"' _ {} \;
 
       - name: Upload build reports and APKs
         if: always()
@@ -48,8 +48,9 @@ jobs:
         with:
           name: newcolorxpsc-build
           path: |
-            app/build/outputs/apk/debug/*.apk
-            app/build/outputs/apk/release/*
+            app/build/outputs/apk/**/*.apk
+            app/build/outputs/apk/**/*.sha256
+            release-assets/icon-*.png
             app/build/reports/lint-results-*.html
             coloros17-ui/build/reports/lint-results-*.html
 
@@ -64,7 +65,7 @@ jobs:
         with:
           name: newcolorxpsc-build
 
-      - name: Sign verified APK
+      - name: Sign verified APK variants
         env:
           KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
           STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
@@ -78,11 +79,22 @@ jobs:
           trap 'rm -f "$key"' EXIT
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$key"
           signer="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)"
-          "$signer" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" \
-            --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD \
-            --out NewColorXPsc.apk app/build/outputs/apk/release/app-release-unsigned.apk
-          "$signer" verify NewColorXPsc.apk
-          sha256sum NewColorXPsc.apk > SHA256SUMS.txt
+          for flavor in base space insight green; do
+            source="$(find app/build/outputs/apk -type f -name "app-${flavor}-release-unsigned.apk" -print -quit)"
+            test -n "$source"
+            asset="NewColorXPsc${flavor:+-$flavor}.apk"
+            if [ "$flavor" = base ]; then asset=NewColorXPsc.apk; fi
+            "$signer" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD \
+              --out "$asset" "$source"
+            "$signer" verify "$asset"
+            sha256sum "$asset" >> SHA256SUMS.txt
+          done
+          for preview in release-assets/icon-*.png; do
+            asset="$(basename "$preview")"
+            cp "$preview" "$asset"
+            sha256sum "$asset" >> SHA256SUMS.txt
+          done
 
       - name: Publish only the current main revision
         env:
@@ -92,5 +104,5 @@ jobs:
           head_sha=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
           if [ "$head_sha" != "$GITHUB_SHA" ]; then exit 0; fi
           number=$((1000 + GITHUB_RUN_NUMBER))
-          gh release create "build-$number" NewColorXPsc.apk SHA256SUMS.txt \
+          gh release create "build-$number" NewColorXPsc.apk NewColorXPsc-space.apk NewColorXPsc-insight.apk NewColorXPsc-green.apk icon-space.png icon-insight.png icon-green.png SHA256SUMS.txt \
             --target "$GITHUB_SHA" --latest --title "NewColorXPsc #$number" --notes "Revision $GITHUB_SHA"

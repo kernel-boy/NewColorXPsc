@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.7
+
+- Replace the app's default launcher icon with the supplied ColorOS gradient cube mark.
+- Add a horizontal icon picker that appears after remote GitHub previews are verified.
+- Download signed same-package APK variants to update the app's actual launcher icon; do not create home-screen shortcuts.
+- Keep optional icon artwork out of the base APK.
+
 ## 1.1.6
 
 - Replace the default launcher icon with the new ColorOS gradient cube mark.
