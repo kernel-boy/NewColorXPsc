@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.16
+
+- Remove the yellow strip below the launcher icon by using a continuous gradient background.
+- Keep the white cube and orbit artwork within Android's adaptive icon mask.
+
 ## 1.1.15
 
 - Rebuild the in-app icon from the high-resolution original and show it without clipping.
