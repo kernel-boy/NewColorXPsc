@@ -68,7 +68,15 @@ internal class ReleaseAccess(context: Context) {
 }
 
 internal enum class Check { LOADING, ACCESS, EMPTY, CURRENT, AVAILABLE, ERROR }
-internal data class ReleaseResult(val state: Check, val number: Int = 0)
+internal data class ReleaseResult(
+    val state: Check,
+    val number: Int = 0,
+    val bytes: Long = 0,
+    val version: String = "",
+)
+
+internal fun releaseVersion(title: String): String =
+    Regex("""^NewColorXPsc (\d+\.\d+\.\d+)(?: |$)""").find(title)?.groupValues?.get(1).orEmpty()
 
 internal fun compareBuild(tag: String, hasApk: Boolean, installed: Int): ReleaseResult {
     val number = tag.removePrefix("build-").toIntOrNull()
@@ -96,11 +104,12 @@ internal fun checkRelease(token: String, installed: Int): ReleaseResult {
         }
         val release = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
         val assets = release.getJSONArray("assets")
-        val hasApk = (0 until assets.length()).any {
+        val bytes = (0 until assets.length()).firstNotNullOfOrNull {
             val asset = assets.getJSONObject(it)
-            asset.getString("name") == "NewColorXPsc.apk" && asset.getLong("size") > 0
-        }
-        return compareBuild(release.getString("tag_name"), hasApk, installed)
+            if (asset.getString("name") == "NewColorXPsc.apk") asset.getLong("size") else null
+        } ?: 0L
+        return compareBuild(release.getString("tag_name"), bytes > 0, installed)
+            .copy(bytes = bytes, version = releaseVersion(release.optString("name")))
     } finally {
         connection.disconnect()
     }

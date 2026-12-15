@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2
+
+- Show the available version and APK download size before opening the browser.
+
 ## 1.1.1
 
 - Speed up tab transitions and reuse dialog gradients between frames.

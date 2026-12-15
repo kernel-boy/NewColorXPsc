@@ -71,6 +71,8 @@ internal fun UpdatePanel(strings: AppStrings, primary: Color, secondary: Color) 
     Text(title, color = primary, textAlign = TextAlign.Center)
     Text("NewColorXPsc " + RootAndLspHelper.appVersionLabel, color = secondary)
     if (result.state == Check.AVAILABLE) {
+        val size = android.text.format.Formatter.formatShortFileSize(context, result.bytes)
+        Text(listOf(result.version, size).filter { it.isNotBlank() }.joinToString(" · "), color = primary)
         Button(onClick = {
             context.openProjectLink("$RELEASES/download/build-${result.number}/NewColorXPsc.apk")
         }) { Text(strings.softwareUpdateDownloadPackage) }
