@@ -818,7 +818,7 @@ private fun HomeTab(
     val lang = LocalAppLang.current
     val isNarrowScreen = LocalConfiguration.current.screenWidthDp < 340
     val appVersionName = com.oneplus.newcolorxpsc.BuildConfig.VERSION_NAME
-    val heroAvatarShape = remember { ColorOs17CardShape(20.dp, 20.dp, preferenceGroup = false) }
+    val heroAvatarShape = remember { RoundedCornerShape(16.dp) }
     var recommendedApps by remember { mutableStateOf<List<com.oneplus.newcolorxpsc.system.RecommendedScopeApp>>(emptyList()) }
     LaunchedEffect(context) {
         recommendedApps = withContext(Dispatchers.IO) {
@@ -847,7 +847,7 @@ private fun HomeTab(
                         Image(
                             painter = painterResource(id = R.drawable.mascot_avatar),
                             contentDescription = "NewColorXPsc Logo",
-                            contentScale = ContentScale.Crop,
+                            contentScale = ContentScale.Fit,
                             modifier = Modifier
                                 .size(70.dp)
                                 .clip(heroAvatarShape)
@@ -1306,7 +1306,7 @@ private fun SettingsTab(
     ) {
         // About App Card (ONextBox COUI clean card styling, zero fog/border)
         item {
-            val avatarShape = remember { ColorOs17CardShape(16.dp, 16.dp, preferenceGroup = false) }
+            val avatarShape = remember { RoundedCornerShape(12.dp) }
             SettingsGroup(cornerRadius = cardCorner) {
                 Column(
                     modifier = Modifier
@@ -1332,7 +1332,7 @@ private fun SettingsTab(
                                 Image(
                                     painter = painterResource(id = R.drawable.mascot_avatar),
                                     contentDescription = "NewColorXPsc",
-                                    contentScale = ContentScale.Crop,
+                                    contentScale = ContentScale.Fit,
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.15
+
+- Rebuild the in-app icon from the high-resolution original and show it without clipping.
+- Fit the complete launcher artwork inside Android's adaptive icon mask.
+
 ## 1.1.14
 
 - Crop the black padding from launcher and in-app icon artwork.
