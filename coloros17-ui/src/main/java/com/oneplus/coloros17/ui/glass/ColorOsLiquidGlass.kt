@@ -194,10 +194,10 @@ fun ColorOsLiquidIconBadge(
     modifier: Modifier = Modifier,
     cornerRadius: Dp = 11.dp,
     softTinted: Boolean = false,
+    shape: Shape = ColorOs17CardShape(cornerRadius, cornerRadius, preferenceGroup = false),
     content: @Composable BoxScope.() -> Unit,
 ) {
     val isDark = COUITheme.colorScheme.background.luminance() < 0.5f
-    val shape = remember(cornerRadius) { ColorOs17CardShape(cornerRadius, cornerRadius, preferenceGroup = false) }
     val fillBrush = remember(tintColor, isDark, softTinted) {
         if (softTinted) {
             Brush.linearGradient(

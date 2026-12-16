@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.21
+
+- Center the logo and remove its extra border and mask.
+- Match Settings badges and module tiles to the launcher shape.
+
 ## 1.1.20
 
 - Share the current launcher artwork and ColorOS icon palette across Home and Settings.

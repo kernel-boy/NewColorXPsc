@@ -13,6 +13,16 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Matrix
+import android.graphics.Path
+import android.graphics.RectF
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.asComposePath
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -23,24 +33,26 @@ import com.oneplus.newcolorxpsc.useDarkIcon
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-internal val LocalLauncherIcon = compositionLocalOf<Painter> { error("Missing launcher icon") }
+internal data class LauncherArtwork(val painter: Painter, val shape: Shape)
+
+internal val LocalLauncherIcon = compositionLocalOf<LauncherArtwork> { error("Missing launcher icon") }
 
 @Composable
-internal fun rememberLauncherIcon(): Painter {
+internal fun rememberLauncherIcon(): LauncherArtwork {
     val context = LocalContext.current.applicationContext
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val config = LocalConfiguration.current
-    val icon by produceState<Painter?>(null, context, lifecycle, config) {
+    val icon by produceState<LauncherArtwork?>(null, context, lifecycle, config) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             value = withContext(Dispatchers.IO) {
                 runCatching { context.launcherPainter() }.getOrNull()
             }
         }
     }
-    return icon ?: painterResource(R.drawable.mascot_avatar)
+    return icon ?: LauncherArtwork(painterResource(R.drawable.mascot_avatar), RoundedCornerShape(25))
 }
 
-private fun Context.launcherPainter(): Painter {
+private fun Context.launcherPainter(): LauncherArtwork {
     val night = ComponentName(this, "$packageName.DarkLauncher")
     val dark = packageManager.getComponentEnabledSetting(night) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
     val active = if (dark) night else ComponentName(this, "$packageName.LightLauncher")
@@ -64,7 +76,50 @@ private fun Context.launcherPainter(): Painter {
     } else {
         packageManager.getActivityIcon(active)
     }
-    return BitmapPainter(icon.toBitmap(256, 256).asImageBitmap())
+    val adaptive = icon as? AdaptiveIconDrawable
+    val shape = launcherShape(bits, adaptive)
+    // Compose applies the shared mask once. Draw the layers without Android's outer mask.
+    val bitmap = if (adaptive == null) icon.toBitmap(256, 256) else {
+        Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888).also {
+            val canvas = Canvas(it)
+            adaptive.background?.mutate()?.apply {
+                setBounds(0, 0, 256, 256)
+                draw(canvas)
+            }
+            // The cube and orbits occupy the middle half of the padded foreground.
+            adaptive.foreground?.mutate()?.apply {
+                setBounds(-54, -56, 306, 304)
+                draw(canvas)
+            }
+        }
+    }
+    return LauncherArtwork(BitmapPainter(bitmap.asImageBitmap()), shape)
+}
+
+private fun launcherShape(bits: Long?, icon: AdaptiveIconDrawable?): Shape {
+    // Oplus stores the corner radius in units of 1/150 of the icon width.
+    if (bits != null) {
+        val radius = (bits ushr 48).toInt() and 0xfff
+        if (radius == 75) return CircleShape
+        val theme = (bits ushr 4).toInt() and 15
+        val shape = (bits ushr 12).toInt() and 15
+        if (theme == 3 && shape == 0 && radius < 75) {
+            return RoundedCornerShape((radius * 100 + 75) / 150)
+        }
+    }
+    if (icon == null) return RoundedCornerShape(25)
+    icon.setBounds(0, 0, 256, 256)
+    val mask = Path(icon.iconMask)
+    if (mask.isEmpty) return RoundedCornerShape(25)
+    val bounds = RectF().also { mask.computeBounds(it, true) }
+    return GenericShape { size, _ ->
+        val transform = Matrix().apply {
+            setRectToRect(bounds, RectF(0f, 0f, size.width, size.height), Matrix.ScaleToFit.CENTER)
+        }
+        val scaled = Path()
+        mask.transform(transform, scaled)
+        addPath(scaled.asComposePath())
+    }
 }
 
 // ColorOS stores two metadata fields, then foreground/background for day and night.

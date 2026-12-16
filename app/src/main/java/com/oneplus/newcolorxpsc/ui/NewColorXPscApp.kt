@@ -23,7 +23,6 @@ import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellati
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -42,7 +41,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Home
@@ -825,7 +823,6 @@ private fun HomeTab(
     val lang = LocalAppLang.current
     val isNarrowScreen = LocalConfiguration.current.screenWidthDp < 340
     val appVersionName = com.oneplus.newcolorxpsc.BuildConfig.VERSION_NAME
-    val heroAvatarShape = remember { RoundedCornerShape(16.dp) }
     val lifecycleOwner = LocalLifecycleOwner.current
     val lspConnected by LspServiceBridge.isConnected.collectAsState()
     var recommendedApps by remember { mutableStateOf<List<com.oneplus.newcolorxpsc.system.RecommendedScopeApp>>(emptyList()) }
@@ -864,13 +861,12 @@ private fun HomeTab(
                         contentAlignment = Alignment.Center,
                     ) {
                         Image(
-                            painter = LocalLauncherIcon.current,
+                            painter = LocalLauncherIcon.current.painter,
                             contentDescription = "NewColorXPsc Logo",
                             contentScale = ContentScale.Fit,
                             modifier = Modifier
                                 .size(70.dp)
-                                .clip(heroAvatarShape)
-                                .border(1.2.dp, Color.White.copy(alpha = 0.36f), heroAvatarShape),
+                                .clip(LocalLauncherIcon.current.shape),
                         )
                         if (diagnostics.isLsposedConnected) {
                             Icon(
@@ -1014,7 +1010,7 @@ private fun SetupRequirementsBanner(
                 Box(
                     modifier = Modifier
                         .size(38.dp)
-                        .clip(RoundedCornerShape(11.dp))
+                        .clip(LocalLauncherIcon.current.shape)
                         .background(warnColor.copy(alpha = 0.14f)),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -1166,7 +1162,7 @@ private fun RecommendedScopeBanner(
                 Box(
                     modifier = Modifier
                         .size(38.dp)
-                        .clip(RoundedCornerShape(11.dp))
+                        .clip(LocalLauncherIcon.current.shape)
                         .background(tokens.primary.copy(alpha = 0.14f)),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -1327,7 +1323,6 @@ private fun SettingsTab(
     ) {
         // About App Card (ONextBox COUI clean card styling, zero fog/border)
         item {
-            val avatarShape = remember { RoundedCornerShape(12.dp) }
             SettingsGroup(cornerRadius = cardCorner) {
                 Column(
                     modifier = Modifier
@@ -1344,19 +1339,11 @@ private fun SettingsTab(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.weight(1f),
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(54.dp)
-                                    .clip(avatarShape)
-                                    .background(tokens.primary.copy(alpha = 0.08f), avatarShape),
-                            ) {
-                                Image(
-                                    painter = LocalLauncherIcon.current,
-                                    contentDescription = "NewColorXPsc",
-                                    contentScale = ContentScale.Fit,
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                            }
+                            Image(
+                                painter = LocalLauncherIcon.current.painter,
+                                contentDescription = "NewColorXPsc",
+                                modifier = Modifier.size(54.dp).clip(LocalLauncherIcon.current.shape),
+                            )
                             Spacer(modifier = Modifier.width(14.dp))
                             Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                 Text(
@@ -1572,7 +1559,7 @@ private fun SettingsLeadingIcon(
 ) {
     ColorOsLiquidIconBadge(
         tintColor = background,
-        cornerRadius = 10.dp,
+        shape = LocalLauncherIcon.current.shape,
         softTinted = true,
         modifier = Modifier.size(34.dp),
     ) {
@@ -1589,7 +1576,7 @@ private fun SettingsLeadingIcon(
 private fun ProjectIcon(@androidx.annotation.DrawableRes drawable: Int, tint: Color) {
     ColorOsLiquidIconBadge(
         tintColor = tint,
-        cornerRadius = 10.dp,
+        shape = LocalLauncherIcon.current.shape,
         softTinted = true,
         modifier = Modifier.size(34.dp),
     ) {

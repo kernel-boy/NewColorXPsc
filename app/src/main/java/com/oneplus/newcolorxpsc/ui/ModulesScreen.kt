@@ -80,7 +80,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.oneplus.coloros17.ui.bottombar.ColorOs17CardShape
 import com.oneplus.coloros17.ui.bottombar.ColorOs17ScrollableScaffold
 import com.oneplus.coloros17.ui.bottombar.ColorOs17SearchBar
 import com.oneplus.coloros17.ui.bottombar.ColorOsTopBarButton
@@ -103,7 +102,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private val ColorOsFastOutSlowIn = CubicBezierEasing(0.4f, 0.0f, 0.2f, 1.0f)
-private val ModuleTileIconShape = ColorOs17CardShape(22.dp, 22.dp, preferenceGroup = false)
 
 internal enum class ModuleAppPage {
     SMALL_WINDOWS,
@@ -1192,7 +1190,7 @@ private fun ModuleLauncherItem(
                             scaleY = pressScale
                             alpha = tileAlpha
                         }
-                        .clip(ModuleTileIconShape),
+                        .clip(LocalLauncherIcon.current.shape),
                     contentAlignment = Alignment.Center,
                 ) {
                 if (app.icon != null) {
