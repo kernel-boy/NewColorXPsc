@@ -53,6 +53,9 @@ object LspServiceBridge {
 
     fun isActive(): Boolean = _isConnected.value
 
+    /** Returns null when the framework cannot report scope; an empty set is a valid scope. */
+    fun selectedScope(): Set<String>? = runCatching { service?.getScope()?.toSet() }.getOrNull()
+
     fun setBoolean(key: String, value: Boolean) {
         appContext?.getSharedPreferences(LspPrefs.LOCAL_PREFS_NAME, Context.MODE_PRIVATE)
             ?.edit()

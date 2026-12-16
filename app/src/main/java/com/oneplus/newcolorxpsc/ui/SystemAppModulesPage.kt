@@ -139,7 +139,7 @@ fun NotesModulesPage(
     val tokens = ColorOS17Theme.tokens
     val hapticClick = rememberHapticClick()
     val lang = LocalAppLang.current
-    var previewOled by remember { mutableStateOf(true) }
+    var previewOled by remember(tokens.isDark) { mutableStateOf(tokens.isDark) }
 
     ColorOs17ScrollableScaffold(
         title = title,
@@ -168,7 +168,7 @@ fun NotesModulesPage(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(if (previewOled) Color.Black else tokens.surfaceCardElevated)
+                        .background(if (previewOled) Color.Black else if (tokens.isDark) tokens.surfaceCardElevated else Color(0xFFF4F6F9))
                         .clickable {
                             hapticClick()
                             previewOled = !previewOled

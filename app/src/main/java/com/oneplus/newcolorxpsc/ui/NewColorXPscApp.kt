@@ -97,6 +97,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.oneplus.coloros17.ui.bottombar.AppVisualEffects
 import com.oneplus.coloros17.ui.bottombar.ColorOs17BottomNavigationBar
 import com.oneplus.coloros17.ui.bottombar.ColorOs17CardShape
@@ -124,6 +127,7 @@ import com.oneplus.newcolorxpsc.system.RootAndLspHelper
 import io.github.suqi8.coui.kmp.basic.NavigationItem
 import io.github.suqi8.coui.kmp.utils.overScrollVertical
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -819,12 +823,24 @@ private fun HomeTab(
     val isNarrowScreen = LocalConfiguration.current.screenWidthDp < 340
     val appVersionName = com.oneplus.newcolorxpsc.BuildConfig.VERSION_NAME
     val heroAvatarShape = remember { RoundedCornerShape(16.dp) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val lspConnected by LspServiceBridge.isConnected.collectAsState()
     var recommendedApps by remember { mutableStateOf<List<com.oneplus.newcolorxpsc.system.RecommendedScopeApp>>(emptyList()) }
-    LaunchedEffect(context) {
-        recommendedApps = withContext(Dispatchers.IO) {
-            DeviceCompatibility.getRecommendedScopeApps(context)
+    var selectedScope by remember { mutableStateOf<Set<String>?>(null) }
+    LaunchedEffect(context, lifecycleOwner, lspConnected) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            val (apps, scope) = withContext(Dispatchers.IO) {
+                DeviceCompatibility.getRecommendedScopeApps(context) to
+                    (if (lspConnected) LspServiceBridge.selectedScope() else null)
+            }
+            recommendedApps = apps
+            selectedScope = scope
+            awaitCancellation()
         }
     }
+    val missingScopeApps = selectedScope?.let { scope ->
+        recommendedApps.filter { it.installed && it.packageName !in scope }
+    } ?: recommendedApps
     var scopeExpanded by remember { mutableStateOf(true) }
 
     ColorOs17ScrollableScaffold(
@@ -925,24 +941,26 @@ private fun HomeTab(
                 )
             }
         }
-        item(key = "home_scope_banner") {
-            RecommendedScopeBanner(
-                strings = strings,
-                lang = lang,
-                apps = recommendedApps,
-                expanded = scopeExpanded,
-                onToggleExpand = {
-                    hapticClick()
-                    scopeExpanded = !scopeExpanded
-                },
-                onCopyList = {
-                    hapticClick()
-                    val text = recommendedApps.joinToString("\n") { it.packageName }
-                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                    clipboard?.setPrimaryClip(ClipData.newPlainText("NewColorXPsc LSPosed Scope", text))
-                    Toast.makeText(context, strings.scopeBannerCopied, Toast.LENGTH_SHORT).show()
-                },
-            )
+        if (missingScopeApps.isNotEmpty()) {
+            item(key = "home_scope_banner") {
+                RecommendedScopeBanner(
+                    strings = strings,
+                    lang = lang,
+                    apps = missingScopeApps,
+                    expanded = scopeExpanded,
+                    onToggleExpand = {
+                        hapticClick()
+                        scopeExpanded = !scopeExpanded
+                    },
+                    onCopyList = {
+                        hapticClick()
+                        val text = missingScopeApps.joinToString("\n") { it.packageName }
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        clipboard?.setPrimaryClip(ClipData.newPlainText("NewColorXPsc LSPosed Scope", text))
+                        Toast.makeText(context, strings.scopeBannerCopied, Toast.LENGTH_SHORT).show()
+                    },
+                )
+            }
         }
         item(key = "home_device_info") {
             ColorOS17GroupedCard {

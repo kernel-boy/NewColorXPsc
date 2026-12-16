@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.17
+
+- Let Android recolor the launcher icon for system icon palettes, including dark themes.
+- Match the Notes preview and switch track to the app's light theme.
+- Hide the LSPosed scope reminder once every installed recommended package is selected.
+
 ## 1.1.16
 
 - Remove the yellow strip below the launcher icon by using a continuous gradient background.
