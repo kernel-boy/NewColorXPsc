@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.20
+
+- Share the current launcher artwork and ColorOS icon palette across Home and Settings.
+
 ## 1.1.19
 
 - Restore switch colors and outline the white slider thumb in light mode.

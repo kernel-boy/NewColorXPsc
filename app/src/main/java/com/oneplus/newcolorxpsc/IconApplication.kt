@@ -18,11 +18,7 @@ class IconApplication : Application() {
 
     internal fun syncIcon(config: Configuration) {
         // OplusLauncher IconConfigParser. Leave the current alias alone on unsupported ROMs.
-        val bits = runCatching {
-            val extra = config.javaClass.getMethod("getOplusExtraConfiguration").invoke(config)!!
-            extra.javaClass.getField("mUxIconConfig").getLong(extra)
-        }.getOrNull() ?: return
-        if (bits == -1L) return
+        val bits = config.iconBits() ?: return
         val dark = useDarkIcon(bits, config.isNightModeActive)
         val night = ComponentName(this, "$packageName.DarkLauncher")
         val light = ComponentName(this, "$packageName.LightLauncher")
@@ -42,3 +38,8 @@ internal fun useDarkIcon(bits: Long, nightMode: Boolean): Boolean {
     val followSystem = bits and (1L shl 61) != 0L
     return alwaysDark || (followSystem && nightMode)
 }
+
+internal fun Configuration.iconBits(): Long? = runCatching {
+    val extra = javaClass.getMethod("getOplusExtraConfiguration").invoke(this)!!
+    extra.javaClass.getField("mUxIconConfig").getLong(extra)
+}.getOrNull()?.takeUnless { it == -1L }

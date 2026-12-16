@@ -188,7 +188,10 @@ fun NewColorXPscApp() {
     }
 
     ColorOS17Theme(darkTheme = darkTheme) {
-        CompositionLocalProvider(LocalAppVisualEffects provides visualEffects) {
+        CompositionLocalProvider(
+            LocalAppVisualEffects provides visualEffects,
+            LocalLauncherIcon provides rememberLauncherIcon(),
+        ) {
             NewColorXPscContent(
                 themeMode = themeMode,
                 onThemeModeChange = {
@@ -861,7 +864,7 @@ private fun HomeTab(
                         contentAlignment = Alignment.Center,
                     ) {
                         Image(
-                            painter = painterResource(id = R.drawable.mascot_avatar),
+                            painter = LocalLauncherIcon.current,
                             contentDescription = "NewColorXPsc Logo",
                             contentScale = ContentScale.Fit,
                             modifier = Modifier
@@ -1348,7 +1351,7 @@ private fun SettingsTab(
                                     .background(tokens.primary.copy(alpha = 0.08f), avatarShape),
                             ) {
                                 Image(
-                                    painter = painterResource(id = R.drawable.mascot_avatar),
+                                    painter = LocalLauncherIcon.current,
                                     contentDescription = "NewColorXPsc",
                                     contentScale = ContentScale.Fit,
                                     modifier = Modifier.fillMaxSize(),
