@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.18
+
+- Give switch thumbs a dark contrasting color in the light theme.
+- Use a black adaptive icon background in dark mode while retaining the white cube artwork.
+- Restore a more saturated adaptive icon gradient matched to the original app icon.
+
 ## 1.1.17
 
 - Let Android recolor the launcher icon for system icon palettes, including dark themes.

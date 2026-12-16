@@ -217,9 +217,10 @@ internal fun colorOsSwitchThumbColor(
     onSurface: Color,
 ): Color {
     if (!monet) return when {
-        enabled -> Color.White
+        enabled && darkTheme -> Color.White
+        enabled -> Color(0xFF343A43)
         darkTheme -> Color(0x29FFFFFF)
-        else -> Color(0x8AFFFFFF)
+        else -> Color(0x66343A43)
     }
     val color = if (checked) onPrimary else onSurface
     return if (enabled) color else color.copy(alpha = color.alpha * .38f)
