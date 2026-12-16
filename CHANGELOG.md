@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.19
+
+- Restore switch colors and outline the white slider thumb in light mode.
+- Follow the Oplus icon style when available, with a graphite gradient for dark icons.
+
 ## 1.1.18
 
 - Give switch thumbs a dark contrasting color in the light theme.

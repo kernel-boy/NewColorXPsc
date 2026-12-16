@@ -312,10 +312,16 @@ fun ColorOS17SpotlightSlider(
         // Thumb
         val thumbRadius = 9.dp.toPx() * thumbScale
         val thumbX = (size.width * animatedProgress).coerceIn(thumbRadius, size.width - thumbRadius)
-        drawCircle(
-            color = Color.White,
-            radius = thumbRadius,
-            center = Offset(thumbX, size.height * 0.5f),
-        )
+        val center = Offset(thumbX, size.height * 0.5f)
+        drawCircle(Color.White, thumbRadius, center)
+        if (!tokens.isDark) {
+            val rim = 1.dp.toPx()
+            drawCircle(
+                color = Color(0xFFBEC4CC),
+                radius = thumbRadius - rim / 2,
+                center = center,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(rim),
+            )
+        }
     }
 }

@@ -37,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
@@ -48,7 +49,6 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import io.github.suqi8.coui.kmp.basic.Switch
 import io.github.suqi8.coui.kmp.theme.COUITheme
-import com.oneplus.coloros17.ui.theme.ColorOS17Theme
 
 @Composable
 fun ColorOsSwitch(
@@ -64,7 +64,7 @@ fun ColorOsSwitch(
     val isHovered by interactionSource.collectIsHoveredAsState()
     val easing = remember { CubicBezierEasing(0.3f, 0f, 0.1f, 1f) }
     val colorScheme = COUITheme.colorScheme
-    val darkTheme = ColorOS17Theme.tokens.isDark
+    val darkTheme = colorScheme.surface.luminance() < .5f
 
     val position = remember { Animatable(if (checked) 1f else 0f) }
     var dragOffset by remember { mutableStateOf<Float?>(null) }
@@ -113,15 +113,14 @@ fun ColorOsSwitch(
     }
     val visualProgress = position.value.coerceIn(0f, 1f)
     val thumbOffset = ThumbStartOffset + (ThumbEndOffset - ThumbStartOffset) * visualProgress
-    val tokens = ColorOS17Theme.tokens
-    val uncheckedTrack = if (tokens.isDark) Color(0xFF48484B) else Color(0xFFDDE1E7)
-    val checkedTrack = tokens.primary
+    val uncheckedTrack = if (enabled) colorScheme.secondary else colorScheme.disabledSecondary
+    val checkedTrack = if (enabled) colorScheme.primary else colorScheme.disabledPrimary
     val trackColor = Color(
         red = uncheckedTrack.red + (checkedTrack.red - uncheckedTrack.red) * visualProgress,
         green = uncheckedTrack.green + (checkedTrack.green - uncheckedTrack.green) * visualProgress,
         blue = uncheckedTrack.blue + (checkedTrack.blue - uncheckedTrack.blue) * visualProgress,
         alpha = uncheckedTrack.alpha + (checkedTrack.alpha - uncheckedTrack.alpha) * visualProgress,
-    ).let { if (enabled) it else it.copy(alpha = 0.38f) }
+    )
     val thumbColor by animateColorAsState(
         targetValue = colorOsSwitchThumbColor(
             monet = false,
@@ -217,10 +216,9 @@ internal fun colorOsSwitchThumbColor(
     onSurface: Color,
 ): Color {
     if (!monet) return when {
-        enabled && darkTheme -> Color.White
-        enabled -> Color(0xFF343A43)
+        enabled -> Color.White
         darkTheme -> Color(0x29FFFFFF)
-        else -> Color(0x66343A43)
+        else -> Color(0x8AFFFFFF)
     }
     val color = if (checked) onPrimary else onSurface
     return if (enabled) color else color.copy(alpha = color.alpha * .38f)

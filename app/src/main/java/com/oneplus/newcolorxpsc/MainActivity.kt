@@ -10,6 +10,11 @@ import com.oneplus.newcolorxpsc.ui.NewColorXPscApp
 import com.oneplus.newcolorxpsc.ui.common.AppIconLoader
 
 class MainActivity : ComponentActivity() {
+    override fun onResume() {
+        super.onResume()
+        (application as IconApplication).syncIcon(resources.configuration)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         DeviceCompatibility.applyResponsiveOrientation(this)
